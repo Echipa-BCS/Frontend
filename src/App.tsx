@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/layout/Navbar';
 import LoginPage from './pages/LoginPage';
@@ -9,7 +10,23 @@ import BookingConfirmationPage from './pages/BookingConfirmationPage';
 import MyBookingsPage from './pages/MyBookingsPage';
 import SubscriptionsPage from './pages/SubscriptionsPage';
 import ProfilePage from './pages/ProfilePage';
+import AdminPage from './pages/AdminPage';
 import { useBookingStore } from './store/bookingStore';
+
+function AdminRoute({ children }: { children: ReactNode }) {
+  const isAuth = useBookingStore((s) => s.isAuth);
+  const user = useBookingStore((s) => s.user);
+
+  if (!isAuth) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (user?.rol !== 'ADMIN') {
+    return <Navigate to="/cautare" replace />;
+  }
+
+  return <>{children}</>;
+}
 
 export default function App() {
   const isAuth = useBookingStore((s) => s.isAuth);
@@ -31,6 +48,14 @@ export default function App() {
             <Route path="/rezervarile-mele" element={<MyBookingsPage />} />
             <Route path="/abonamente" element={<SubscriptionsPage />} />
             <Route path="/contul-meu" element={<ProfilePage />} />
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute>
+                  <AdminPage />
+                </AdminRoute>
+              }
+            />
             <Route path="*" element={<Navigate to={isAuth ? "/cautare" : "/"} replace />} />
           </Routes>
         </main>

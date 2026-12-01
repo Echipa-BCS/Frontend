@@ -17,6 +17,17 @@ import type {
   RegisterRequest,
   ProfileUpdateRequest,
   AuthResponse,
+  BlocajDto,
+  CreateBlocajRequest,
+  CreateBlocajResponse,
+  UpdateTerenRequest,
+  AdminTerenDto,
+  PagedRezervariResponse,
+  AdminRezervariFilters,
+  AdminRezervareActionResponse,
+  AdminEchipamentDto,
+  CreateEchipamentRequest,
+  UpdateEchipamentRequest,
 } from '../types';
 
 /* ------------------------------------------------------------------ */
@@ -217,6 +228,110 @@ export async function updateProfile(req: ProfileUpdateRequest): Promise<User> {
   const { data } = await apiClient.put<User>('/api/profile', req);
   localStorage.setItem('campus_booking_user', JSON.stringify(data));
   return data;
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin API                                                          */
+/* ------------------------------------------------------------------ */
+
+/** GET /api/admin/terenuri/blocaje?terenId=&from=&to= */
+export async function getAdminBlocaje(params?: {
+  terenId?: number;
+  from?: string;
+  to?: string;
+}): Promise<BlocajDto[]> {
+  const { data } = await apiClient.get<BlocajDto[]>('/api/admin/terenuri/blocaje', { params });
+  return data;
+}
+
+/** POST /api/admin/terenuri/{terenId}/blocaj */
+export async function createAdminBlocaj(
+  terenId: number,
+  req: CreateBlocajRequest
+): Promise<CreateBlocajResponse> {
+  const { data } = await apiClient.post<CreateBlocajResponse>(
+    `/api/admin/terenuri/${terenId}/blocaj`,
+    req
+  );
+  return data;
+}
+
+/** DELETE /api/admin/terenuri/blocaje/{blocajId} */
+export async function deleteAdminBlocaj(blocajId: number): Promise<void> {
+  await apiClient.delete(`/api/admin/terenuri/blocaje/${blocajId}`);
+}
+
+/** PUT /api/admin/terenuri/{terenId} */
+export async function updateAdminTeren(
+  terenId: number,
+  req: UpdateTerenRequest
+): Promise<AdminTerenDto> {
+  const { data } = await apiClient.put<AdminTerenDto>(`/api/admin/terenuri/${terenId}`, req);
+  return data;
+}
+
+/** GET /api/admin/rezervari */
+export async function getAdminRezervari(
+  filters?: AdminRezervariFilters
+): Promise<PagedRezervariResponse> {
+  const { data } = await apiClient.get<PagedRezervariResponse>('/api/admin/rezervari', {
+    params: filters,
+  });
+  return data;
+}
+
+/** PUT /api/admin/rezervari/{id}/cancel */
+export async function cancelAdminRezervare(
+  id: number
+): Promise<AdminRezervareActionResponse> {
+  const { data } = await apiClient.put<AdminRezervareActionResponse>(
+    `/api/admin/rezervari/${id}/cancel`
+  );
+  return data;
+}
+
+/** PUT /api/admin/rezervari/{id}/status */
+export async function updateAdminRezervareStatus(
+  id: number,
+  stare: string
+): Promise<AdminRezervareActionResponse> {
+  const { data } = await apiClient.put<AdminRezervareActionResponse>(
+    `/api/admin/rezervari/${id}/status`,
+    { stare }
+  );
+  return data;
+}
+
+/** GET /api/admin/echipamente?complexId= */
+export async function getAdminEchipamente(complexId?: number): Promise<AdminEchipamentDto[]> {
+  const params: Record<string, number> = {};
+  if (complexId) params.complexId = complexId;
+  const { data } = await apiClient.get<AdminEchipamentDto[]>('/api/admin/echipamente', {
+    params,
+  });
+  return data;
+}
+
+/** POST /api/admin/echipamente */
+export async function createAdminEchipament(
+  req: CreateEchipamentRequest
+): Promise<AdminEchipamentDto> {
+  const { data } = await apiClient.post<AdminEchipamentDto>('/api/admin/echipamente', req);
+  return data;
+}
+
+/** PUT /api/admin/echipamente/{id} */
+export async function updateAdminEchipament(
+  id: number,
+  req: UpdateEchipamentRequest
+): Promise<AdminEchipamentDto> {
+  const { data } = await apiClient.put<AdminEchipamentDto>(`/api/admin/echipamente/${id}`, req);
+  return data;
+}
+
+/** DELETE /api/admin/echipamente/{id} */
+export async function deleteAdminEchipament(id: number): Promise<void> {
+  await apiClient.delete(`/api/admin/echipamente/${id}`);
 }
 
 /* ------------------------------------------------------------------ */
