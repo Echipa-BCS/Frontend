@@ -26,8 +26,8 @@ export default function BookingEquipmentPage() {
       navigate('/rezervare/interval');
       return;
     }
-    fetchEquipment(selectedCourt?.complexId);
-  }, [reservation, selectedCourt?.complexId, fetchEquipment, navigate]);
+    fetchEquipment(selectedCourt?.complexId, reservation.terenId, selectedCourt?.tipSport);
+  }, [reservation, selectedCourt?.complexId, selectedCourt?.tipSport, fetchEquipment, navigate]);
 
   useEffect(() => {
     const timer = setInterval(() => decrementTimer(), 1000);
@@ -154,7 +154,7 @@ export default function BookingEquipmentPage() {
                           Math.min(item.availableCount, item.maxPerBooking, item.selectedCount + 1)
                         )
                       }
-                      disabled={item.selectedCount >= item.availableCount}
+                      disabled={item.selectedCount >= Math.min(item.availableCount, item.maxPerBooking)}
                       className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
                     >
                       +

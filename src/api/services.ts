@@ -103,9 +103,15 @@ export async function getTerenuri(
 }
 
 /** GET /api/echipamente */
-export async function getEchipamente(complexId?: number): Promise<EchipamentDto[]> {
+export async function getEchipamente(
+  complexId?: number,
+  terenId?: number,
+  tipSport?: string
+): Promise<EchipamentDto[]> {
   const params: Record<string, string | number> = {};
   if (complexId) params.complexId = complexId;
+  if (terenId) params.terenId = terenId;
+  if (tipSport) params.tipSport = tipSport;
   const { data } = await apiClient.get<EchipamentDto[]>('/api/echipamente', { params });
   return data;
 }

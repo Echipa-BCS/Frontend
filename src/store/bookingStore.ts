@@ -111,7 +111,7 @@ interface BookingState {
   // Catalog actions
   fetchComplexeSportive: () => Promise<void>;
   fetchTerenuri: (location?: string, tipSport?: string) => Promise<void>;
-  fetchEquipment: (complexId?: number) => Promise<void>;
+  fetchEquipment: (complexId?: number, terenId?: number, tipSport?: string) => Promise<void>;
   fetchOccupiedSlots: (date: string, terenId?: number) => Promise<void>;
 
   // Booking actions
@@ -305,12 +305,13 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     }
   },
 
-  fetchEquipment: async (complexId?) => {
+  fetchEquipment: async (complexId?, terenId?, tipSport?) => {
     try {
-      const items = await getEchipamente(complexId);
+      const items = await getEchipamente(complexId, terenId, tipSport);
       const current = get().selectedEquipment;
       const mapped: EquipmentItemUI[] = items.map((e) => {
         const existing = current.find((c) => c.echipamentId === e.id);
+        const maxLimit = Math.max(1, e.stocTotal);
         return {
           id: String(e.id),
           echipamentId: e.id,
@@ -318,16 +319,29 @@ export const useBookingStore = create<BookingState>((set, get) => ({
           sportType: e.tipSport,
           pricePerSession: e.tarifInchirierePerOra,
           availableCount: e.stocTotal,
-          maxPerBooking: Math.min(10, Math.max(1, e.stocTotal)),
-          selectedCount: existing ? Math.min(existing.selectedCount, e.stocTotal) : 0,
+          maxPerBooking: maxLimit,
+          selectedCount: existing ? Math.min(existing.selectedCount, maxLimit) : 0,
           iconName: e.tipSport.toLowerCase(),
         };
       });
-      if (mapped.length > 0) {
-        set({ selectedEquipment: mapped });
-      }
+      set({ selectedEquipment: mapped });
     } catch {
-      // Keep defaultEquipment fallback if offline
+      // Fallback for offline mode: filter defaultEquipment if court / sport specified
+      if (tipSport) {
+        const filtered = defaultEquipment.filter(
+          (item) =>
+            item.sportType.toLowerCase() === tipSport.toLowerCase() ||
+            item.sportType.toLowerCase() === 'general'
+        );
+        if (filtered.length > 0) {
+          set({
+            selectedEquipment: filtered.map((e) => ({
+              ...e,
+              maxPerBooking: Math.max(e.maxPerBooking, e.availableCount),
+            })),
+          });
+        }
+      }
     }
   },
 
