@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   ShieldCheck,
   CalendarCheck,
@@ -6,72 +6,102 @@ import {
   Package,
   RefreshCw,
   AlertCircle,
+  CheckCircle2,
+  X,
 } from 'lucide-react';
 import {
   getAdminBlocaje,
   getAdminEchipamente,
   getAdminRezervari,
+  getComplexeSportive,
+  getTerenuri,
 } from '../api/services';
-import type {
-  AdminEchipamentDto,
-  AdminRezervareDto,
-  BlocajDto,
-} from '../types';
+import type { ComplexDto, CourtDto } from '../types';
+import AdminRezervariTab from '../components/admin/AdminRezervariTab';
+import AdminTerenuriTab from '../components/admin/AdminTerenuriTab';
+import AdminEchipamentTab from '../components/admin/AdminEchipamentTab';
+import type { FeedbackMessage } from '../components/admin/adminUtils';
 
 type AdminTab = 'rezervari' | 'terenuri' | 'echipament';
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('rezervari');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadingSummary, setLoadingSummary] = useState(true);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
 
   const [rezervariAziCount, setRezervariAziCount] = useState<number>(0);
   const [blocajeActiveCount, setBlocajeActiveCount] = useState<number>(0);
   const [echipamenteCount, setEchipamenteCount] = useState<number>(0);
 
-  const [recentRezervari, setRecentRezervari] = useState<AdminRezervareDto[]>([]);
-  const [blocaje, setBlocaje] = useState<BlocajDto[]>([]);
-  const [echipamente, setEchipamente] = useState<AdminEchipamentDto[]>([]);
+  const [terenuri, setTerenuri] = useState<CourtDto[]>([]);
+  const [complexe, setComplexe] = useState<ComplexDto[]>([]);
 
-  const loadDashboardSummary = async () => {
-    setLoading(true);
-    setError(null);
+  const handleFeedback = useCallback((msg: FeedbackMessage) => {
+    setFeedback(msg);
+  }, []);
 
-    try {
-      const now = new Date();
-      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
-      const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString();
-
-      const [rezervariResp, blocajeResp, echipamenteResp] = await Promise.all([
-        getAdminRezervari({ page: 1, pageSize: 20 }),
-        getAdminBlocaje({ from: now.toISOString() }),
-        getAdminEchipamente(),
-      ]);
-
-      const activeToday = rezervariResp.items.filter(
-        (r) =>
-          (r.stare === 'CONFIRMATA' || r.stare === 'TEMPORAR_BLOCATA') &&
-          r.dataStart < endOfDay &&
-          r.dataEnd > startOfDay
-      ).length;
-
-      setRezervariAziCount(activeToday);
-      setBlocajeActiveCount(blocajeResp.length);
-      setEchipamenteCount(echipamenteResp.length);
-
-      setRecentRezervari(rezervariResp.items);
-      setBlocaje(blocajeResp);
-      setEchipamente(echipamenteResp);
-    } catch {
-      setError('Nu s-au putut încărca datele administrative. Verifică conexiunea cu serverul.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const refreshDashboardSummary = useCallback(async () => {
+    setLoadingSummary(true);
+    setRefreshTrigger((prev) => prev + 1);
+  }, []);
 
   useEffect(() => {
-    void loadDashboardSummary();
-  }, []);
+    let active = true;
+
+    const fetchDashboardSummary = async () => {
+      try {
+        const now = new Date();
+        const startOfDay = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate()
+        ).toISOString();
+        const endOfDay = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate() + 1
+        ).toISOString();
+
+        const [rezervariResp, blocajeResp, echipamenteResp, terenuriResp, complexeResp] =
+          await Promise.all([
+            getAdminRezervari({ from: startOfDay, to: endOfDay, page: 1, pageSize: 100 }),
+            getAdminBlocaje({ from: now.toISOString() }),
+            getAdminEchipamente(),
+            getTerenuri(),
+            getComplexeSportive(),
+          ]);
+
+        if (!active) return;
+
+        const activeToday = rezervariResp.items.filter(
+          (r) => r.stare === 'CONFIRMATA' || r.stare === 'TEMPORAR_BLOCATA'
+        ).length;
+
+        setRezervariAziCount(activeToday);
+        setBlocajeActiveCount(blocajeResp.length);
+        setEchipamenteCount(echipamenteResp.length);
+        setTerenuri(terenuriResp);
+        setComplexe(complexeResp);
+      } catch {
+        if (active) {
+          setFeedback({
+            type: 'error',
+            text: 'Nu s-au putut încărca datele administrative. Verifică conexiunea cu serverul.',
+          });
+        }
+      } finally {
+        if (active) {
+          setLoadingSummary(false);
+        }
+      }
+    };
+
+    void fetchDashboardSummary();
+    return () => {
+      active = false;
+    };
+  }, [refreshTrigger]);
 
   const tabs: { id: AdminTab; label: string; icon: ReactNode }[] = [
     {
@@ -94,7 +124,7 @@ export default function AdminPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 mb-2">
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -104,25 +134,47 @@ export default function AdminPage() {
             Administrare Campus Sportiv
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Gestionează rezervările, intervalele de indisponibilitate ale terenurilor și inventarul de echipamente.
+            Gestionează rezervările, intervalele de indisponibilitate ale terenurilor și inventarul
+            de echipamente.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => void loadDashboardSummary()}
-          disabled={loading}
+          onClick={() => void refreshDashboardSummary()}
+          disabled={loadingSummary}
           className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 cursor-pointer"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loadingSummary ? 'animate-spin' : ''}`} />
           Reîmprospătează
         </button>
       </div>
 
-      {error && (
-        <div className="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm flex items-center gap-2.5">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{error}</span>
+      {/* Feedback vizual (Succes / Eroare) */}
+      {feedback && (
+        <div
+          className={`mb-6 p-4 rounded-xl border text-sm flex items-start justify-between gap-3 transition-colors ${
+            feedback.type === 'success'
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            {feedback.type === 'success' ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="opacity-70 hover:opacity-100 cursor-pointer"
+            aria-label="Închide mesajul"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
@@ -135,7 +187,7 @@ export default function AdminPage() {
                 Rezervări active azi
               </p>
               <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-2">
-                {loading ? '—' : rezervariAziCount}
+                {loadingSummary ? '—' : rezervariAziCount}
               </p>
             </div>
             <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center">
@@ -154,7 +206,7 @@ export default function AdminPage() {
                 Blocări active
               </p>
               <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-2">
-                {loading ? '—' : blocajeActiveCount}
+                {loadingSummary ? '—' : blocajeActiveCount}
               </p>
             </div>
             <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center">
@@ -173,7 +225,7 @@ export default function AdminPage() {
                 Echipamente
               </p>
               <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-2">
-                {loading ? '—' : echipamenteCount}
+                {loadingSummary ? '—' : echipamenteCount}
               </p>
             </div>
             <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
@@ -212,45 +264,26 @@ export default function AdminPage() {
         {/* Conținut Tab */}
         <div className="p-6">
           {activeTab === 'rezervari' && (
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-1">
-                Gestionare Rezervări
-              </h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                Vizualizare rezervări din sistem ({recentRezervari.length} înregistrări recente încărcate).
-              </p>
-              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                Modulul complet de filtrare, anulare și actualizare status rezervări este pregătit pentru integrare.
-              </div>
-            </div>
+            <AdminRezervariTab
+              terenuri={terenuri}
+              onFeedback={handleFeedback}
+              onMutationSuccess={refreshDashboardSummary}
+            />
           )}
 
           {activeTab === 'terenuri' && (
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-1">
-                Terenuri & Indisponibilitate
-              </h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                Administrare tarife terenuri și intervale blocate ({blocaje.length} blocări active).
-              </p>
-              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                Modulul complet de editare terenuri și creare/ștergere blocări orare este pregătit pentru integrare.
-              </div>
-            </div>
+            <AdminTerenuriTab
+              onFeedback={handleFeedback}
+              onMutationSuccess={refreshDashboardSummary}
+            />
           )}
 
           {activeTab === 'echipament' && (
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-1">
-                Inventar Echipamente
-              </h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                Gestionare stocuri și tarife de închiriere ({echipamente.length} echipamente înregistrate).
-              </p>
-              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                Modulul complet CRUD pentru echipamente sportive este pregătit pentru integrare.
-              </div>
-            </div>
+            <AdminEchipamentTab
+              complexe={complexe}
+              onFeedback={handleFeedback}
+              onMutationSuccess={refreshDashboardSummary}
+            />
           )}
         </div>
       </div>
