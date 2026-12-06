@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, Calendar, Download, PlusCircle } from 'lucide-react';
 import { useBookingStore } from '../store/bookingStore';
 
 export default function BookingConfirmationPage() {
   const navigate = useNavigate();
+  const isRedirectingRef = useRef(false);
   const {
     reservation,
     paymentResult,
@@ -16,7 +17,7 @@ export default function BookingConfirmationPage() {
   } = useBookingStore();
 
   useEffect(() => {
-    if (!reservation) {
+    if (!reservation && !isRedirectingRef.current) {
       navigate('/cautare');
     }
   }, [reservation, navigate]);
@@ -168,7 +169,9 @@ export default function BookingConfirmationPage() {
 
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
           <button
+            type="button"
             onClick={() => {
+              isRedirectingRef.current = true;
               clearBookingFlow();
               navigate('/rezervarile-mele');
             }}
@@ -179,6 +182,7 @@ export default function BookingConfirmationPage() {
           <button
             type="button"
             onClick={() => {
+              isRedirectingRef.current = true;
               clearBookingFlow();
               navigate('/cautare');
             }}
