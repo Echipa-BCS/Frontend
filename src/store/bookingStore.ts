@@ -154,10 +154,10 @@ interface BookingState {
 }
 
 const defaultEquipment: EquipmentItemUI[] = [
-  { id: '1', echipamentId: 1, name: 'Racheta de teni', sportType: 'Tenis', pricePerSession: 5, availableCount: 10, maxPerBooking: 4, selectedCount: 0, iconName: 'racket' },
+  { id: '1', echipamentId: 1, name: 'Rachetă de tenis', sportType: 'Tenis', pricePerSession: 5, availableCount: 10, maxPerBooking: 4, selectedCount: 0, iconName: 'racket' },
   { id: '2', echipamentId: 2, name: 'Minge de fotbal', sportType: 'Fotbal', pricePerSession: 3, availableCount: 20, maxPerBooking: 5, selectedCount: 0, iconName: 'balls' },
   { id: '3', echipamentId: 3, name: 'Minge de baschet', sportType: 'Baschet', pricePerSession: 3, availableCount: 15, maxPerBooking: 5, selectedCount: 0, iconName: 'balls' },
-  { id: '4', echipamentId: 4, name: 'Vest de echipa', sportType: 'Fotbal', pricePerSession: 2, availableCount: 30, maxPerBooking: 12, selectedCount: 0, iconName: 'vest' },
+  { id: '4', echipamentId: 4, name: 'Vestă de echipă', sportType: 'Fotbal', pricePerSession: 2, availableCount: 30, maxPerBooking: 12, selectedCount: 0, iconName: 'vest' },
 ];
 
 function computeRemainingSeconds(dataExpirareBlocaj?: string | null): number {
