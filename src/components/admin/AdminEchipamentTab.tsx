@@ -20,6 +20,7 @@ import {
   formatPriceRon,
   type FeedbackMessage,
 } from './adminUtils';
+import { formatMessage, useTranslation } from '../../i18n';
 
 interface AdminEchipamentTabProps {
   complexe: ComplexDto[];
@@ -32,6 +33,7 @@ export default function AdminEchipamentTab({
   onFeedback,
   onMutationSuccess,
 }: AdminEchipamentTabProps) {
+  const { t } = useTranslation();
   const [selectedComplexId, setSelectedComplexId] = useState('');
   const [echipamente, setEchipamente] = useState<AdminEchipamentDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,7 +73,7 @@ export default function AdminEchipamentTab({
         }
       } catch (err) {
         if (active) {
-          const parsed = extractApiError(err, 'Nu s-a putut încărca inventarul de echipamente.');
+          const parsed = extractApiError(err, t.admin.equipmentTab.loadError);
           onFeedback({ type: 'error', text: parsed.message });
         }
       } finally {
@@ -85,7 +87,7 @@ export default function AdminEchipamentTab({
     return () => {
       active = false;
     };
-  }, [selectedComplexId, refreshKey, onFeedback]);
+  }, [selectedComplexId, refreshKey, onFeedback, t.admin.equipmentTab.loadError]);
 
   const openAddModal = () => {
     setAddComplexId(complexe[0] ? String(complexe[0].id) : '');
@@ -99,7 +101,7 @@ export default function AdminEchipamentTab({
   const handleCreateEchipament = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!addComplexId) {
-      onFeedback({ type: 'error', text: 'Selectează complexul sportiv.' });
+      onFeedback({ type: 'error', text: t.admin.equipmentTab.selectComplexError });
       return;
     }
 
@@ -107,12 +109,12 @@ export default function AdminEchipamentTab({
     const tarifNum = Number(addTarif);
 
     if (Number.isNaN(stocNum) || stocNum < 0) {
-      onFeedback({ type: 'error', text: 'Stocul total trebuie să fie cel puțin 0.' });
+      onFeedback({ type: 'error', text: t.admin.equipmentTab.stockMinError });
       return;
     }
 
     if (Number.isNaN(tarifNum) || tarifNum < 0) {
-      onFeedback({ type: 'error', text: 'Tariful de închiriere nu poate fi negativ.' });
+      onFeedback({ type: 'error', text: t.admin.equipmentTab.rateMinError });
       return;
     }
 
@@ -128,14 +130,14 @@ export default function AdminEchipamentTab({
 
       onFeedback({
         type: 'success',
-        text: `Echipamentul „${addDenumire.trim()}” a fost adăugat în inventar.`,
+        text: formatMessage(t.admin.equipmentTab.addSuccess, { name: addDenumire.trim() }),
       });
       setShowAddModal(false);
       setConflictError(null);
       setRefreshKey((k) => k + 1);
       await onMutationSuccess();
     } catch (err) {
-      const parsed = extractApiError(err, 'Nu s-a putut adăuga echipamentul.');
+      const parsed = extractApiError(err, t.admin.equipmentTab.addError);
       onFeedback({ type: 'error', text: parsed.message });
     } finally {
       setSubmittingAdd(false);
@@ -158,12 +160,12 @@ export default function AdminEchipamentTab({
     const tarifNum = Number(editTarif);
 
     if (Number.isNaN(stocNum) || stocNum < 0) {
-      onFeedback({ type: 'error', text: 'Stocul total trebuie să fie cel puțin 0.' });
+      onFeedback({ type: 'error', text: t.admin.equipmentTab.stockMinError });
       return;
     }
 
     if (Number.isNaN(tarifNum) || tarifNum < 0) {
-      onFeedback({ type: 'error', text: 'Tariful de închiriere nu poate fi negativ.' });
+      onFeedback({ type: 'error', text: t.admin.equipmentTab.rateMinError });
       return;
     }
 
@@ -178,13 +180,13 @@ export default function AdminEchipamentTab({
 
       onFeedback({
         type: 'success',
-        text: `Echipamentul „${editDenumire.trim()}” a fost actualizat.`,
+        text: formatMessage(t.admin.equipmentTab.updateSuccess, { name: editDenumire.trim() }),
       });
       setEditingItem(null);
       setRefreshKey((k) => k + 1);
       await onMutationSuccess();
     } catch (err) {
-      const parsed = extractApiError(err, 'Nu s-a putut actualiza echipamentul.');
+      const parsed = extractApiError(err, t.admin.equipmentTab.updateError);
       onFeedback({ type: 'error', text: parsed.message });
     } finally {
       setSubmittingEdit(false);
@@ -199,14 +201,17 @@ export default function AdminEchipamentTab({
       await deleteAdminEchipament(item.id);
       onFeedback({
         type: 'success',
-        text: `Echipamentul „${item.denumire}” a fost șters.`,
+        text: formatMessage(t.admin.equipmentTab.deleteSuccess, { name: item.denumire }),
       });
       setRefreshKey((k) => k + 1);
       await onMutationSuccess();
     } catch (err) {
-      const parsed = extractApiError(err, 'Nu s-a putut șterge echipamentul.');
+      const parsed = extractApiError(err, t.admin.equipmentTab.deleteError);
       if (parsed.status === 409) {
-        const msg = `Ștergere blocată (409 Conflict) pentru „${item.denumire}”: ${parsed.message}`;
+        const msg = formatMessage(t.admin.equipmentTab.deleteConflict, {
+          name: item.denumire,
+          msg: parsed.message,
+        });
         setConflictError(msg);
         onFeedback({ type: 'error', text: msg });
       } else {
@@ -226,7 +231,7 @@ export default function AdminEchipamentTab({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="w-full sm:w-72">
           <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-            Filtrează după complex sportiv
+            {t.admin.equipmentTab.filterLabel}
           </label>
           <select
             value={selectedComplexId}
@@ -236,7 +241,7 @@ export default function AdminEchipamentTab({
             }}
             className={inputCls}
           >
-            <option value="">Toate complexele sportive</option>
+            <option value="">{t.admin.equipmentTab.allComplexes}</option>
             {complexe.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nume}
@@ -251,7 +256,7 @@ export default function AdminEchipamentTab({
           className="self-start sm:self-end inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          Adaugă echipament
+          {t.admin.equipmentTab.addBtn}
         </button>
       </div>
 
@@ -277,12 +282,12 @@ export default function AdminEchipamentTab({
         <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">
             <tr>
-              <th className="px-4 py-3 text-left">Complex</th>
-              <th className="px-4 py-3 text-left">Echipament</th>
-              <th className="px-4 py-3 text-left">Tip sport</th>
-              <th className="px-4 py-3 text-center">Stoc total</th>
-              <th className="px-4 py-3 text-right">Tarif / oră</th>
-              <th className="px-4 py-3 text-right">Acțiuni</th>
+              <th className="px-4 py-3 text-left">{t.admin.equipmentTab.colComplex}</th>
+              <th className="px-4 py-3 text-left">{t.admin.equipmentTab.colEquipment}</th>
+              <th className="px-4 py-3 text-left">{t.admin.equipmentTab.colSportType}</th>
+              <th className="px-4 py-3 text-center">{t.admin.equipmentTab.colTotalStock}</th>
+              <th className="px-4 py-3 text-right">{t.admin.equipmentTab.colHourlyRate}</th>
+              <th className="px-4 py-3 text-right">{t.admin.equipmentTab.colActions}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -292,7 +297,7 @@ export default function AdminEchipamentTab({
                   colSpan={6}
                   className="px-4 py-10 text-center text-slate-500 dark:text-slate-400"
                 >
-                  Se încarcă echipamentele...
+                  {t.admin.equipmentTab.loading}
                 </td>
               </tr>
             ) : echipamente.length === 0 ? (
@@ -301,7 +306,7 @@ export default function AdminEchipamentTab({
                   colSpan={6}
                   className="px-4 py-10 text-center text-slate-500 dark:text-slate-400"
                 >
-                  Nu există echipamente înregistrate pentru selecția curentă.
+                  {t.admin.equipmentTab.empty}
                 </td>
               </tr>
             ) : (
@@ -328,7 +333,7 @@ export default function AdminEchipamentTab({
                           : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300'
                       }`}
                     >
-                      {item.stocTotal} buc.
+                      {item.stocTotal} {t.admin.equipmentTab.pcsUnit}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-slate-100">
@@ -342,7 +347,7 @@ export default function AdminEchipamentTab({
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        Editează stoc/preț
+                        {t.admin.equipmentTab.editStockPriceBtn}
                       </button>
 
                       <button
@@ -352,7 +357,7 @@ export default function AdminEchipamentTab({
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        {deletingId === item.id ? 'Se șterge...' : 'Șterge'}
+                        {deletingId === item.id ? t.common.deleting : t.common.delete}
                       </button>
                     </div>
                   </td>
@@ -369,7 +374,7 @@ export default function AdminEchipamentTab({
           <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Adaugă echipament nou
+                {t.admin.equipmentTab.addModalTitle}
               </h3>
               <button
                 type="button"
@@ -383,7 +388,7 @@ export default function AdminEchipamentTab({
             <form onSubmit={(e) => void handleCreateEchipament(e)} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Complex sportiv *
+                  {t.admin.equipmentTab.complexRequired}
                 </label>
                 <select
                   required
@@ -391,7 +396,7 @@ export default function AdminEchipamentTab({
                   onChange={(e) => setAddComplexId(e.target.value)}
                   className={inputCls}
                 >
-                  <option value="">Selectează complexul...</option>
+                  <option value="">{t.admin.equipmentTab.selectComplexPlaceholder}</option>
                   {complexe.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.nume}
@@ -402,28 +407,28 @@ export default function AdminEchipamentTab({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Denumire echipament *
+                  {t.admin.equipmentTab.nameRequired}
                 </label>
                 <input
                   type="text"
                   required
                   value={addDenumire}
                   onChange={(e) => setAddDenumire(e.target.value)}
-                  placeholder="Ex. Rachetă tenis Wilson"
+                  placeholder={t.admin.equipmentTab.namePlaceholder}
                   className={inputCls}
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Tip sport *
+                  {t.admin.equipmentTab.sportTypeRequired}
                 </label>
                 <input
                   type="text"
                   required
                   value={addTipSport}
                   onChange={(e) => setAddTipSport(e.target.value)}
-                  placeholder="Ex. Tenis, Fotbal, Baschet"
+                  placeholder={t.admin.equipmentTab.sportTypePlaceholder}
                   className={inputCls}
                 />
               </div>
@@ -431,7 +436,7 @@ export default function AdminEchipamentTab({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Stoc total (buc.) *
+                    {t.admin.equipmentTab.stockRequired}
                   </label>
                   <input
                     type="number"
@@ -445,7 +450,7 @@ export default function AdminEchipamentTab({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Tarif / oră (RON) *
+                    {t.admin.equipmentTab.rateRequired}
                   </label>
                   <input
                     type="number"
@@ -465,7 +470,7 @@ export default function AdminEchipamentTab({
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
-                  Anulează
+                  {t.common.cancel}
                 </button>
                 <button
                   type="submit"
@@ -473,7 +478,7 @@ export default function AdminEchipamentTab({
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  {submittingAdd ? 'Se adaugă...' : 'Adaugă echipament'}
+                  {submittingAdd ? t.admin.equipmentTab.addingBtn : t.admin.equipmentTab.addBtn}
                 </button>
               </div>
             </form>
@@ -488,10 +493,10 @@ export default function AdminEchipamentTab({
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Editează echipament
+                  {t.admin.equipmentTab.editModalTitle}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Complex: {editingItem.complexNume}
+                  {t.admin.equipmentTab.complexPrefix} {editingItem.complexNume}
                 </p>
               </div>
               <button
@@ -506,7 +511,7 @@ export default function AdminEchipamentTab({
             <form onSubmit={(e) => void handleUpdateEchipament(e)} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Denumire echipament *
+                  {t.admin.equipmentTab.nameRequired}
                 </label>
                 <input
                   type="text"
@@ -519,7 +524,7 @@ export default function AdminEchipamentTab({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Tip sport *
+                  {t.admin.equipmentTab.sportTypeRequired}
                 </label>
                 <input
                   type="text"
@@ -533,7 +538,7 @@ export default function AdminEchipamentTab({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Stoc total (buc.) *
+                    {t.admin.equipmentTab.stockRequired}
                   </label>
                   <input
                     type="number"
@@ -547,7 +552,7 @@ export default function AdminEchipamentTab({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Tarif / oră (RON) *
+                    {t.admin.equipmentTab.rateRequired}
                   </label>
                   <input
                     type="number"
@@ -567,7 +572,7 @@ export default function AdminEchipamentTab({
                   onClick={() => setEditingItem(null)}
                   className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
-                  Anulează
+                  {t.common.cancel}
                 </button>
                 <button
                   type="submit"
@@ -575,7 +580,7 @@ export default function AdminEchipamentTab({
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white disabled:opacity-50 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  {submittingEdit ? 'Se salvează...' : 'Salvează'}
+                  {submittingEdit ? t.common.saving : t.common.save}
                 </button>
               </div>
             </form>

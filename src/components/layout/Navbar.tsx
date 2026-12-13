@@ -3,20 +3,23 @@ import logo from '../../assets/logo.png';
 import { useBookingStore } from '../../store/bookingStore';
 import { LogOut, ShieldCheck, User as UserIcon } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
+import LanguageToggle from './LanguageToggle';
+import { useTranslation } from '../../i18n';
 
 export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuth, logout } = useBookingStore();
+  const { t } = useTranslation();
 
   const isAdmin = isAuth && user?.rol === 'ADMIN';
 
   const navLinks = [
-    { name: 'Căutare', path: '/cautare' },
-    { name: 'Rezervările mele', path: '/rezervarile-mele' },
-    { name: 'Abonamente', path: '/abonamente' },
-    { name: 'Contul meu', path: '/contul-meu' },
-    ...(isAdmin ? [{ name: 'Admin', path: '/admin' }] : []),
+    { name: t.nav.search, path: '/cautare' },
+    { name: t.nav.myBookings, path: '/rezervarile-mele' },
+    { name: t.nav.subscriptions, path: '/abonamente' },
+    { name: t.nav.profile, path: '/contul-meu' },
+    ...(isAdmin ? [{ name: t.nav.admin, path: '/admin' }] : []),
   ];
 
   const isLoginPage = location.pathname === '/' || location.pathname === '/login';
@@ -29,17 +32,17 @@ export default function Navbar() {
   const roleBadge =
     user?.rol === 'ADMIN'
       ? {
-          label: 'Admin',
+          label: t.nav.roleAdmin,
           cls: 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800',
         }
       : user?.rol === 'STUDENT'
       ? {
-          label: 'Student -40%',
+          label: t.nav.roleStudent,
           cls: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
         }
       : user?.rol === 'PROFESOR'
       ? {
-          label: 'Profesor -20%',
+          label: t.nav.roleProfessor,
           cls: 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800',
         }
       : null;
@@ -56,19 +59,20 @@ export default function Navbar() {
               SportUniverz
             </span>
             <span className="hidden lg:block text-xs text-slate-500 dark:text-slate-400">
-              Rezervări sportive pentru universitate
+              {t.nav.subtitle}
             </span>
           </div>
         </Link>
 
         {isLoginPage && !isAuth ? (
           <div className="flex items-center gap-2 shrink-0">
+            <LanguageToggle />
             <ThemeToggle />
             <Link
               to="/cautare"
               className="px-4 py-1.5 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
             >
-              Vezi terenurile →
+              {t.nav.viewCourts}
             </Link>
           </div>
         ) : (
@@ -97,6 +101,7 @@ export default function Navbar() {
             </nav>
 
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <LanguageToggle />
               <ThemeToggle />
 
               {isAuth && user ? (
@@ -104,7 +109,7 @@ export default function Navbar() {
                   <Link
                     to="/contul-meu"
                     className="flex items-center gap-2 px-2.5 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                    title="Contul meu"
+                    title={t.nav.profile}
                   >
                     <div className="w-7 h-7 rounded-full bg-blue-900 dark:bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
                       {user.prenume?.charAt(0) ?? 'U'}
@@ -126,7 +131,7 @@ export default function Navbar() {
                     className="px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition-colors flex items-center gap-1 font-medium cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Delogare</span>
+                    <span className="hidden sm:inline">{t.nav.logout}</span>
                   </button>
                 </div>
               ) : (
@@ -137,7 +142,7 @@ export default function Navbar() {
                   <div className="w-7 h-7 rounded-full bg-blue-900 dark:bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
                     <UserIcon className="w-3.5 h-3.5" />
                   </div>
-                  <span className="hidden sm:inline">Conectare</span>
+                  <span className="hidden sm:inline">{t.nav.login}</span>
                 </Link>
               )}
             </div>

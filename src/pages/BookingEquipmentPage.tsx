@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import BookingStepper from '../components/layout/BookingStepper';
 import { useBookingStore } from '../store/bookingStore';
 import { AlertCircle, Dumbbell } from 'lucide-react';
+import { formatMessage, useTranslation } from '../i18n';
 
 export default function BookingEquipmentPage() {
   const navigate = useNavigate();
+  const { t, dateLocale } = useTranslation();
   const {
     selectedEquipment,
     updateEquipmentCount,
@@ -75,13 +77,13 @@ export default function BookingEquipmentPage() {
             onClick={() => navigate('/rezervare/interval')}
             className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline mb-1 inline-block cursor-pointer"
           >
-            ← Înapoi la alegerea intervalului
+            {t.equipment.backToSlot}
           </button>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            Alege echipamentul sportiv
+            {t.equipment.title}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Opțional — echipamentul selectat se atașează rezervării tale și se închiriază pe durata ședinței
+            {t.equipment.subtitle}
           </p>
         </div>
         <BookingStepper currentStep={2} />
@@ -114,7 +116,7 @@ export default function BookingEquipmentPage() {
                       <Dumbbell className="w-3 h-3" /> {item.sportType}
                     </span>
                     <span className="text-xs text-slate-400 dark:text-slate-500">
-                      Stoc disponibil:{' '}
+                      {t.equipment.stockAvailable}{' '}
                       <strong className="text-slate-700 dark:text-slate-200">
                         {item.availableCount}
                       </strong>
@@ -124,10 +126,10 @@ export default function BookingEquipmentPage() {
                     {item.name}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Se închiriază pe durata ședinței
+                    {t.equipment.rentPerSession}
                   </p>
                   <div className="mt-2 text-sm font-bold text-blue-900 dark:text-blue-400">
-                    {item.pricePerSession} lei / oră
+                    {item.pricePerSession} {t.common.currency} / {t.common.perHour}
                   </div>
                 </div>
 
@@ -161,7 +163,7 @@ export default function BookingEquipmentPage() {
                     </button>
                   </div>
                   <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">
-                    {item.pricePerSession * item.selectedCount} lei
+                    {item.pricePerSession * item.selectedCount} {t.common.currency}
                   </span>
                 </div>
               </div>
@@ -172,54 +174,54 @@ export default function BookingEquipmentPage() {
         {/* Sidebar Sumar Rezervare */}
         <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 h-fit transition-colors">
           <div className="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-lg p-3 text-xs text-amber-800 dark:text-amber-300 font-semibold flex items-center justify-between">
-            <span>⏱ Interval blocat temporar</span>
+            <span>{t.equipment.tempLock}</span>
             <span className="font-bold text-amber-900 dark:text-amber-200">
               {formatTimer(timerSeconds)}
             </span>
           </div>
 
           <div>
-            <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">Sumar rezervare</h3>
+            <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">{t.equipment.summaryTitle}</h3>
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 mt-1">
-              {selectedCourt?.nume || selectedCourtName || `Teren #${reservation.terenId}`}
+              {selectedCourt?.nume || selectedCourtName || formatMessage(t.equipment.courtFallback, { id: reservation.terenId })}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Cod: <span className="font-mono">{reservation.codRezervare.slice(0, 10)}</span>
+              {t.equipment.codePrefix} <span className="font-mono">{reservation.codRezervare.slice(0, 10)}</span>
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {startDate.toLocaleDateString('ro-RO')} ·{' '}
-              {startDate.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })} –{' '}
-              {endDate.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
+              {startDate.toLocaleDateString(dateLocale)} ·{' '}
+              {startDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })} –{' '}
+              {endDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}
             </p>
           </div>
 
           <div className="space-y-2 text-sm border-t border-b border-slate-100 dark:border-slate-800 py-3">
             <div className="flex justify-between text-slate-600 dark:text-slate-300">
-              <span>Tarif standard teren</span>
-              <span>{standardCourtPrice} lei</span>
+              <span>{t.equipment.standardCourtRate}</span>
+              <span>{standardCourtPrice} {t.common.currency}</span>
             </div>
             {discount > 0 && (
               <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
-                <span>Reducere rol aplicată</span>
-                <span>-{discount} lei</span>
+                <span>{t.equipment.roleDiscountApplied}</span>
+                <span>-{discount} {t.common.currency}</span>
               </div>
             )}
             <div className="flex justify-between text-slate-800 dark:text-slate-200 font-medium">
-              <span>Subtotal teren</span>
-              <span>{discountedCourtPrice} lei</span>
+              <span>{t.equipment.courtSubtotal}</span>
+              <span>{discountedCourtPrice} {t.common.currency}</span>
             </div>
             {equipmentTotal > 0 && (
               <div className="flex justify-between text-blue-900 dark:text-blue-400 font-medium pt-1 border-t border-slate-100 dark:border-slate-800">
-                <span>Echipament selectat</span>
-                <span>+{equipmentTotal} lei</span>
+                <span>{t.equipment.selectedEquipment}</span>
+                <span>+{equipmentTotal} {t.common.currency}</span>
               </div>
             )}
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="font-bold text-slate-900 dark:text-slate-100">Total de plată</span>
+            <span className="font-bold text-slate-900 dark:text-slate-100">{t.equipment.totalToPay}</span>
             <span className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
-              {total} lei
+              {total} {t.common.currency}
             </span>
           </div>
 
@@ -229,7 +231,7 @@ export default function BookingEquipmentPage() {
             disabled={bookingLoading || timerSeconds === 0}
             className="w-full py-3 bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-bold text-sm rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
           >
-            {bookingLoading ? 'Se salvează echipamentul...' : 'Continuă spre plată →'}
+            {bookingLoading ? t.equipment.savingEquipment : t.equipment.continueToPayment}
           </button>
         </div>
       </div>

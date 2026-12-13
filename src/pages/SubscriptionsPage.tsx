@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Ticket, CheckCircle2, Sparkles, Calendar, AlertCircle } from 'lucide-react';
 import { useBookingStore } from '../store/bookingStore';
+import { formatMessage, useTranslation } from '../i18n';
 
 export default function SubscriptionsPage() {
   const navigate = useNavigate();
+  const { t, dateLocale } = useTranslation();
   const {
     user,
     subscriptions,
@@ -28,16 +30,16 @@ export default function SubscriptionsPage() {
       <div className="max-w-3xl mx-auto px-4 py-12 text-center">
         <div className="bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-            Autentificare necesară
+            {t.common.authRequiredTitle}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Intră în cont pentru a vedea și gestiona abonamentele tale sportive.
+            {t.subscriptions.authPrompt}
           </p>
           <button
             onClick={() => navigate('/')}
             className="px-6 py-2.5 bg-blue-900 dark:bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-950 dark:hover:bg-blue-500 cursor-pointer"
           >
-            Mergi la autentificare →
+            {t.common.goToLogin}
           </button>
         </div>
       </div>
@@ -50,16 +52,16 @@ export default function SubscriptionsPage() {
   const plans = [
     {
       tip: 'GENERAL_ACCESS' as const,
-      title: 'General Access — 10 Ședințe',
-      desc: 'Acces la toate terenurile din complex timp de 30 de zile, oricând în intervalul 08:00 – 22:00.',
+      title: t.subscriptions.planGeneralTitle,
+      desc: t.subscriptions.planGeneralDesc,
       sessions: 10,
       basePrice: 200,
       finalPrice: Math.round(200 * (1 - discountRate)),
     },
     {
       tip: 'INTERVAL_FIX' as const,
-      title: 'Interval Fix — 5 Ședințe',
-      desc: 'Pachet de 5 ședințe valabil 30 de zile pentru antrenamente săptămânale regulate.',
+      title: t.subscriptions.planFixedTitle,
+      desc: t.subscriptions.planFixedDesc,
       sessions: 5,
       basePrice: 120,
       finalPrice: Math.round(120 * (1 - discountRate)),
@@ -71,7 +73,7 @@ export default function SubscriptionsPage() {
     setSuccessMsg(null);
     try {
       await buySubscription(tip);
-      setSuccessMsg(`Abonamentul „${title}” a fost activat cu succes!`);
+      setSuccessMsg(formatMessage(t.subscriptions.activatedSuccess, { title }));
     } catch {
       // error is set in store
     } finally {
@@ -90,9 +92,9 @@ export default function SubscriptionsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Abonamente</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t.subscriptions.title}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Folosește ședințele din abonamentul activ pentru a confirma rezervări fără plată pe loc
+          {t.subscriptions.subtitle}
         </p>
       </div>
 
@@ -114,16 +116,16 @@ export default function SubscriptionsPage() {
       <div className="space-y-4">
         <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
           <Ticket className="w-5 h-5 text-blue-900 dark:text-blue-400" />
-          Abonamentele tale active ({activeSubs.length})
+          {formatMessage(t.subscriptions.activeSectionTitle, { count: activeSubs.length })}
         </h2>
 
         {subscriptionsLoading && subscriptions.length === 0 ? (
           <div className="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">
-            Se încarcă abonamentele...
+            {t.subscriptions.loading}
           </div>
         ) : activeSubs.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400">
-            Nu ai niciun abonament activ în acest moment. Alege unul dintre pachetele de mai jos!
+            {t.subscriptions.noActiveSubs}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -137,36 +139,36 @@ export default function SubscriptionsPage() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="px-3 py-1 bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-bold text-xs rounded-full">
-                      ● Activ
+                      {t.subscriptions.activeBadge}
                     </span>
                     <span className="text-xs font-bold text-blue-900 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-3 py-1 rounded-full">
-                      {sub.sedinteRamase} ședințe rămase
+                      {formatMessage(t.subscriptions.sessionsRemaining, { count: sub.sedinteRamase })}
                     </span>
                   </div>
 
                   <div>
                     <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                       {sub.tip === 'GENERAL_ACCESS'
-                        ? 'General Access — Acces Complet'
-                        : 'Interval Fix — Antrenament'}
+                        ? t.subscriptions.planGeneralFull
+                        : t.subscriptions.planFixedFull}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Titular: {user.prenume} {user.nume} ({user.rol})
+                      {t.subscriptions.holderLabel} {user.prenume} {user.nume} ({user.rol})
                     </p>
                   </div>
 
                   <div className="border-t border-slate-100 dark:border-slate-800 pt-4 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" />
-                      Valabilitate: {start.toLocaleDateString('ro-RO')} –{' '}
-                      {exp.toLocaleDateString('ro-RO')}
+                      {t.subscriptions.validityLabel} {start.toLocaleDateString(dateLocale)} –{' '}
+                      {exp.toLocaleDateString(dateLocale)}
                     </span>
                     <button
                       type="button"
                       onClick={() => navigate('/cautare')}
                       className="text-blue-900 dark:text-blue-400 font-bold hover:underline cursor-pointer"
                     >
-                      Rezervă cu acest abonament →
+                      {t.subscriptions.bookWithSubBtn}
                     </button>
                   </div>
                 </div>
@@ -182,10 +184,13 @@ export default function SubscriptionsPage() {
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-amber-500" />
-              Activează un abonament nou (simulare plată)
+              {t.subscriptions.buySectionTitle}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Prețurile includ automat reducerea aferentă rolului tău ({user.rol}: -{discountRate * 100}%)
+              {formatMessage(t.subscriptions.buySectionSubtitle, {
+                role: user.rol,
+                percent: discountRate * 100,
+              })}
             </p>
           </div>
         </div>
@@ -199,9 +204,9 @@ export default function SubscriptionsPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="px-2.5 py-0.5 bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-300 rounded text-xs font-bold">
-                    {p.sessions} ședințe incluse
+                    {formatMessage(t.subscriptions.sessionsIncluded, { count: p.sessions })}
                   </span>
-                  <span className="text-xs text-slate-400 dark:text-slate-500">Valabil 30 zile</span>
+                  <span className="text-xs text-slate-400 dark:text-slate-500">{t.subscriptions.valid30Days}</span>
                 </div>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">{p.title}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{p.desc}</p>
@@ -211,13 +216,16 @@ export default function SubscriptionsPage() {
                 <div>
                   {discountRate > 0 && (
                     <span className="text-xs text-slate-400 dark:text-slate-500 line-through block">
-                      {p.basePrice} lei / lună
+                      {p.basePrice} {t.common.currency} / {t.subscriptions.perMonth}
                     </span>
                   )}
                   <span className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-                    {p.finalPrice} lei
+                    {p.finalPrice} {t.common.currency}
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400"> / 30 zile</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {' '}
+                    / {t.subscriptions.per30Days}
+                  </span>
                 </div>
 
                 <button
@@ -226,7 +234,7 @@ export default function SubscriptionsPage() {
                   onClick={() => handleBuy(p.tip, p.title)}
                   className="px-4 py-2.5 bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  {buyingType === p.tip ? 'Se activează...' : 'Activează abonamentul →'}
+                  {buyingType === p.tip ? t.subscriptions.activating : t.subscriptions.activateBtn}
                 </button>
               </div>
             </div>
@@ -238,7 +246,7 @@ export default function SubscriptionsPage() {
       {pastSubs.length > 0 && (
         <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
           <h3 className="text-sm font-bold text-slate-600 dark:text-slate-400 uppercase">
-            Abonamente epuizate / expirate ({pastSubs.length})
+            {formatMessage(t.subscriptions.pastSectionTitle, { count: pastSubs.length })}
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {pastSubs.map((sub) => (
@@ -249,11 +257,11 @@ export default function SubscriptionsPage() {
                 <div>
                   <span className="font-bold text-slate-700 dark:text-slate-200 block">{sub.tip}</span>
                   <span>
-                    Expirare: {new Date(sub.dataExpirare).toLocaleDateString('ro-RO')}
+                    {t.subscriptions.expiresLabel} {new Date(sub.dataExpirare).toLocaleDateString(dateLocale)}
                   </span>
                 </div>
                 <span className="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded font-semibold">
-                  {sub.sedinteRamase} ședințe rămase
+                  {formatMessage(t.subscriptions.sessionsRemaining, { count: sub.sedinteRamase })}
                 </span>
               </div>
             ))}
