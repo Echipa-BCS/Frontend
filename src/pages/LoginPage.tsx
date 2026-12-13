@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Trophy, User as UserIcon, Phone, Sparkles } from 'lucide-react';
 import { useBookingStore } from '../store/bookingStore';
+import { useTranslation } from '../i18n';
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -75,23 +77,23 @@ export default function LoginPage() {
     const targetEmail = (mode === 'login' ? email : regData.email).toLowerCase();
     if (targetEmail.endsWith('@student.usv.ro')) {
       return {
-        role: 'STUDENT',
-        discount: '40% reducere automată',
+        role: t.login.roleStudent,
+        discount: t.login.roleStudentDiscount,
         badge:
           'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
       };
     }
     if (targetEmail.endsWith('@usm.ro')) {
       return {
-        role: 'PROFESOR',
-        discount: '20% reducere automată',
+        role: t.login.roleProfessor,
+        discount: t.login.roleProfessorDiscount,
         badge:
           'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800',
       };
     }
     return {
-      role: 'USER EXTERN',
-      discount: 'Tarif standard (0% reducere)',
+      role: t.login.roleExternal,
+      discount: t.login.roleExternalDiscount,
       badge:
         'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
     };
@@ -108,12 +110,10 @@ export default function LoginPage() {
             <Trophy className="w-8 h-8 text-blue-900 dark:text-blue-400" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {mode === 'login' ? 'Autentificare' : 'Creează un cont nou'}
+            {mode === 'login' ? t.login.loginTitle : t.login.registerTitle}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {mode === 'login'
-              ? 'Intră în cont pentru a rezerva un teren sportiv'
-              : 'Rolul și reducerea se atribuie automat după domeniul adresei de email'}
+            {mode === 'login' ? t.login.loginSubtitle : t.login.registerSubtitle}
           </p>
         </div>
 
@@ -128,7 +128,7 @@ export default function LoginPage() {
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
-            Autentificare
+            {t.login.loginTab}
           </button>
           <button
             type="button"
@@ -139,7 +139,7 @@ export default function LoginPage() {
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
-            Înregistrare
+            {t.login.registerTab}
           </button>
         </div>
 
@@ -153,7 +153,7 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                Email
+                {t.login.emailLabel}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-3" />
@@ -162,7 +162,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  placeholder="nume@student.usv.ro"
+                  placeholder={t.login.emailPlaceholder}
                   className={`${inputCls} pl-9 pr-3`}
                 />
               </div>
@@ -170,7 +170,7 @@ export default function LoginPage() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                Parolă
+                {t.login.passwordLabel}
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-3" />
@@ -187,7 +187,7 @@ export default function LoginPage() {
                   className="absolute right-3 top-2.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  {showPassword ? 'Ascunde' : 'Arată'}
+                  {showPassword ? t.login.hidePassword : t.login.showPassword}
                 </button>
               </div>
             </div>
@@ -203,7 +203,7 @@ export default function LoginPage() {
               disabled={isLoading}
               className="w-full py-2.5 bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white rounded-lg font-semibold text-sm transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
             >
-              {isLoading ? 'Autentificare...' : 'Autentificare'}
+              {isLoading ? t.login.loginSubmitting : t.login.loginSubmit}
             </button>
           </form>
         ) : (
@@ -211,7 +211,7 @@ export default function LoginPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                  Prenume
+                  {t.login.firstNameLabel}
                 </label>
                 <div className="relative">
                   <UserIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-3" />
@@ -227,7 +227,7 @@ export default function LoginPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                  Nume
+                  {t.login.lastNameLabel}
                 </label>
                 <input
                   type="text"
@@ -242,7 +242,7 @@ export default function LoginPage() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                Email
+                {t.login.emailLabel}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-3" />
@@ -251,7 +251,7 @@ export default function LoginPage() {
                   required
                   value={regData.email}
                   onChange={(e) => setRegData({ ...regData, email: e.target.value })}
-                  placeholder="student@student.usv.ro sau profesor@usm.ro"
+                  placeholder={t.login.registerEmailPlaceholder}
                   className={`${inputCls} pl-9 pr-3`}
                 />
               </div>
@@ -259,7 +259,7 @@ export default function LoginPage() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                Telefon (opțional)
+                {t.login.phoneOptionalLabel}
               </label>
               <div className="relative">
                 <Phone className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-3" />
@@ -275,7 +275,7 @@ export default function LoginPage() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                Parolă
+                {t.login.passwordLabel}
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-3" />
@@ -285,7 +285,7 @@ export default function LoginPage() {
                   minLength={6}
                   value={regData.parola}
                   onChange={(e) => setRegData({ ...regData, parola: e.target.value })}
-                  placeholder="Minim 6 caractere"
+                  placeholder={t.login.passwordMinPlaceholder}
                   className={`${inputCls} pl-9 pr-20`}
                 />
                 <button
@@ -294,7 +294,7 @@ export default function LoginPage() {
                   className="absolute right-3 top-2.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  {showPassword ? 'Ascunde' : 'Arată'}
+                  {showPassword ? t.login.hidePassword : t.login.showPassword}
                 </button>
               </div>
             </div>
@@ -302,7 +302,7 @@ export default function LoginPage() {
             <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
               <span>
-                Rol detectat: <strong>{detectedRoleInfo.role}</strong> ({detectedRoleInfo.discount})
+                {t.login.detectedRole}: <strong>{detectedRoleInfo.role}</strong> ({detectedRoleInfo.discount})
               </span>
             </div>
 
@@ -311,7 +311,7 @@ export default function LoginPage() {
               disabled={isLoading}
               className="w-full py-2.5 bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white rounded-lg font-semibold text-sm transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
             >
-              {isLoading ? 'Se creează contul...' : 'Creează contul'}
+              {isLoading ? t.login.registerSubmitting : t.login.registerSubmit}
             </button>
           </form>
         )}
@@ -319,7 +319,7 @@ export default function LoginPage() {
         {/* Quick-select Demo Accounts */}
         <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 text-center mb-2.5">
-            Conturi rapide pentru testare (click pentru completare, parolă:{' '}
+            {t.login.demoTitlePrefix}{' '}
             <code className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-1 py-0.5 rounded">
               password123
             </code>
@@ -335,7 +335,7 @@ export default function LoginPage() {
                 alex.popescu@student.usv.ro
               </span>
               <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 rounded font-semibold">
-                Student (-40%)
+                {t.login.demoStudentBadge}
               </span>
             </button>
             <button
@@ -345,7 +345,7 @@ export default function LoginPage() {
             >
               <span className="font-medium text-slate-800 dark:text-slate-200">ion.ionescu@usm.ro</span>
               <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 rounded font-semibold">
-                Profesor (-20%)
+                {t.login.demoProfessorBadge}
               </span>
             </button>
             <button
@@ -355,7 +355,7 @@ export default function LoginPage() {
             >
               <span className="font-medium text-slate-800 dark:text-slate-200">user@gmail.com</span>
               <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded font-semibold">
-                Utilizator (0%)
+                {t.login.demoUserBadge}
               </span>
             </button>
           </div>

@@ -50,10 +50,10 @@ export function extractApiError(err: unknown, fallback: string): ParsedApiError 
   return { message: fallback };
 }
 
-export function formatDateTimeRo(isoString: string): string {
+export function formatDateTimeRo(isoString: string, locale = 'ro-RO'): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return isoString;
-  return date.toLocaleString('ro-RO', {
+  return date.toLocaleString(locale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

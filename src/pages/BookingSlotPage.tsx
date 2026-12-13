@@ -4,10 +4,9 @@ import { Calendar as CalendarIcon, Clock, AlertCircle, CheckCircle2 } from 'luci
 import BookingStepper from '../components/layout/BookingStepper';
 import { useBookingStore } from '../store/bookingStore';
 import type { CourtDto } from '../types';
+import { useTranslation } from '../i18n';
 
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
-const RO_DAYS = ['Dum', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm'];
-const RO_MONTHS = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function toLocalIsoDate(d: Date): string {
   const y = d.getFullYear();
@@ -16,14 +15,18 @@ function toLocalIsoDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function formatFullRoDate(isoDate: string): string {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  const dateObj = new Date(y, m - 1, d);
-  return `${RO_DAYS[dateObj.getDay()]}, ${d} ${RO_MONTHS[m - 1]} ${y}`;
-}
-
 export default function BookingSlotPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
+
+  const formatLocalizedDate = useCallback(
+    (isoDate: string): string => {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      return `${t.common.daysShort[dateObj.getDay()]}, ${d} ${t.common.monthsShort[m - 1]} ${y}`;
+    },
+    [t]
+  );
   const {
     courts,
     fetchTerenuri,
@@ -57,12 +60,12 @@ export default function BookingSlotPage() {
       const iso = toLocalIsoDate(d);
       return {
         iso,
-        dayName: i === 0 ? 'Azi' : i === 1 ? 'Mâine' : RO_DAYS[d.getDay()],
-        shortDate: `${d.getDate()} ${RO_MONTHS[d.getMonth()]}`,
-        fullLabel: formatFullRoDate(iso),
+        dayName: i === 0 ? t.slot.today : i === 1 ? t.slot.tomorrow : t.common.daysShort[d.getDay()],
+        shortDate: `${d.getDate()} ${t.common.monthsShort[d.getMonth()]}`,
+        fullLabel: formatLocalizedDate(iso),
       };
     });
-  }, []);
+  }, [t, formatLocalizedDate]);
 
   useEffect(() => {
     if (courts.length === 0) {
@@ -142,7 +145,7 @@ export default function BookingSlotPage() {
 
   const handleDateChange = (newIso: string) => {
     if (newIso < todayIso) {
-      setLocalError('Nu puteți selecta o dată din trecut.');
+      setLocalError(t.slot.pastDateError);
       return;
     }
     setLocalError(null);
@@ -167,12 +170,12 @@ export default function BookingSlotPage() {
     }
 
     if (selectedHour === null) {
-      setLocalError('Vă rugăm să alegeți un interval orar disponibil.');
+      setLocalError(t.slot.selectSlotError);
       return;
     }
 
     if (isSlotInPast(selectedDateIso, selectedHour)) {
-      setLocalError('Acest interval orar a trecut deja. Vă rugăm să alegeți o oră viitoare.');
+      setLocalError(t.slot.pastSlotError);
       return;
     }
 
@@ -184,7 +187,7 @@ export default function BookingSlotPage() {
     selectSlot(
       activeCourt.complexNume,
       activeCourt.nume,
-      formatFullRoDate(selectedDateIso),
+      formatLocalizedDate(selectedDateIso),
       `${startStr} - ${endStr}`,
       discountedPrice
     );
@@ -206,13 +209,13 @@ export default function BookingSlotPage() {
             onClick={() => navigate('/cautare')}
             className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline mb-1 inline-block cursor-pointer"
           >
-            ← Înapoi la căutare
+            {t.slot.backToSearch}
           </button>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {activeCourt?.complexNume ?? 'Complexul Sportiv USV Suceava'}
+            {activeCourt?.complexNume ?? t.slot.defaultComplex}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Alege data și intervalul orar liber pe terenul dorit (rezervările în trecut sunt blocate automat)
+            {t.slot.subtitle}
           </p>
         </div>
         <BookingStepper currentStep={1} />
@@ -227,12 +230,12 @@ export default function BookingSlotPage() {
 
       {!user && (
         <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 text-xs font-medium flex items-center justify-between">
-          <span>Trebuie să fii autentificat pentru a bloca un interval orar.</span>
+          <span>{t.slot.authBanner}</span>
           <button
             onClick={() => navigate('/')}
             className="px-3 py-1 bg-amber-600 text-white rounded-lg font-bold hover:bg-amber-700 cursor-pointer"
           >
-            Autentificare →
+            {t.slot.authBtn}
           </button>
         </div>
       )}
@@ -241,10 +244,10 @@ export default function BookingSlotPage() {
       <div className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3 transition-colors">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <CalendarIcon className="w-4 h-4 text-blue-900 dark:text-blue-400" /> Selectează ziua rezervării
+            <CalendarIcon className="w-4 h-4 text-blue-900 dark:text-blue-400" /> {t.slot.selectDay}
           </span>
           <div className="flex items-center gap-2">
-            <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">Altă dată:</label>
+            <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t.slot.otherDate}</label>
             <input
               type="date"
               min={todayIso}
@@ -282,36 +285,36 @@ export default function BookingSlotPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-              Orar disponibilitate — {formatFullRoDate(selectedDateIso)}
+              {t.slot.scheduleTitle} — {formatLocalizedDate(selectedDateIso)}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Click pe o celulă liberă pentru a selecta terenul și ora (durata unei sesiuni: 1 oră)
+              {t.slot.scheduleHint}
             </p>
           </div>
 
           {/* Legendă */}
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <span className="w-3 h-3 rounded bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 inline-block" /> Liber
+              <span className="w-3 h-3 rounded bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 inline-block" /> {t.slot.legendFree}
             </span>
             <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <span className="w-3 h-3 rounded bg-blue-900 dark:bg-blue-600 inline-block" /> Selectat
+              <span className="w-3 h-3 rounded bg-blue-900 dark:bg-blue-600 inline-block" /> {t.slot.legendSelected}
             </span>
             <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <span className="w-3 h-3 rounded bg-amber-100 dark:bg-amber-950 border border-amber-300 dark:border-amber-700 inline-block" /> În curs de rezervare
+              <span className="w-3 h-3 rounded bg-amber-100 dark:bg-amber-950 border border-amber-300 dark:border-amber-700 inline-block" /> {t.slot.legendLocked}
             </span>
             <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <span className="w-3 h-3 rounded bg-red-100 dark:bg-red-950 border border-red-200 dark:border-red-800 inline-block" /> Ocupat
+              <span className="w-3 h-3 rounded bg-red-100 dark:bg-red-950 border border-red-200 dark:border-red-800 inline-block" /> {t.slot.legendOccupied}
             </span>
             <span className="flex items-center gap-1.5 text-slate-400 dark:text-slate-500">
-              <span className="w-3 h-3 rounded bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 inline-block" /> Trecut (indisponibil)
+              <span className="w-3 h-3 rounded bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 inline-block" /> {t.slot.legendPast}
             </span>
           </div>
         </div>
 
         {slotsLoading ? (
           <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            Se verifică disponibilitatea terenurilor...
+            {t.slot.loadingSlots}
           </div>
         ) : (
           <div className="space-y-4 min-w-[900px]">
@@ -332,7 +335,7 @@ export default function BookingSlotPage() {
                         {court.nume}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {court.tipSport} · {court.tarifOrarStandard} lei/h
+                        {court.tipSport} · {court.tarifOrarStandard} {t.common.currency}/{t.common.hourShort}
                       </div>
                     </div>
 
@@ -365,9 +368,9 @@ export default function BookingSlotPage() {
                             {isSelected ? (
                               <span>✓ {timeLabel}</span>
                             ) : status === 'occupied' ? (
-                              <span className="text-[10px]">Ocupat</span>
+                              <span className="text-[10px]">{t.slot.cellOccupied}</span>
                             ) : status === 'locked' ? (
-                              <span className="text-[10px]">⏱ Blocat</span>
+                              <span className="text-[10px]">{t.slot.cellLocked}</span>
                             ) : (
                               <span>{timeLabel}</span>
                             )}
@@ -387,7 +390,7 @@ export default function BookingSlotPage() {
       <div className="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 transition-colors">
         <div className="space-y-1 text-center sm:text-left">
           <span className="text-xs uppercase font-bold text-slate-400 dark:text-slate-500 block">
-            Selecția ta
+            {t.slot.yourSelection}
           </span>
           {selectedHour !== null ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -396,13 +399,13 @@ export default function BookingSlotPage() {
               </span>
               <span className="px-2.5 py-0.5 bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 rounded-full text-xs font-semibold flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
-                {formatFullRoDate(selectedDateIso)} · {String(selectedHour).padStart(2, '0')}:00 –{' '}
+                {formatLocalizedDate(selectedDateIso)} · {String(selectedHour).padStart(2, '0')}:00 –{' '}
                 {String(selectedHour + 1).padStart(2, '0')}:00
               </span>
             </div>
           ) : (
             <span className="text-sm text-amber-700 dark:text-amber-400 font-semibold">
-              Niciun interval disponibil selectat pentru această zi. Alege altă zi din calendar!
+              {t.slot.noSlotSelected}
             </span>
           )}
         </div>
@@ -410,20 +413,20 @@ export default function BookingSlotPage() {
         <div className="flex items-center gap-6">
           <div className="text-right">
             <span className="text-xs text-slate-500 dark:text-slate-400 block">
-              Preț estimat teren (1h)
+              {t.slot.estimatedPrice}
             </span>
             {discountRate > 0 ? (
               <div className="flex items-baseline gap-2">
                 <span className="text-xs text-slate-400 dark:text-slate-500 line-through">
-                  {standardPrice} lei
+                  {standardPrice} {t.common.currency}
                 </span>
                 <span className="text-xl font-extrabold text-emerald-700 dark:text-emerald-400">
-                  {discountedPrice} lei
+                  {discountedPrice} {t.common.currency}
                 </span>
               </div>
             ) : (
               <span className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
-                {standardPrice} lei
+                {standardPrice} {t.common.currency}
               </span>
             )}
           </div>
@@ -435,7 +438,7 @@ export default function BookingSlotPage() {
             className="px-6 py-3 bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-sm rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />
-            {bookingLoading ? 'Se blochează slotul...' : 'Blochează slotul →'}
+            {bookingLoading ? t.slot.lockingBtn : t.slot.lockSlotBtn}
           </button>
         </div>
       </div>

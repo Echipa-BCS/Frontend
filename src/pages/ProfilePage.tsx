@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { Check, ShieldCheck, Globe, CheckCircle2, AlertCircle, Sun, Moon, Monitor } from 'lucide-react';
 import { useBookingStore } from '../store/bookingStore';
 import { useThemeStore, type ThemePreference } from '../store/themeStore';
+import { formatMessage, useTranslation } from '../i18n';
 
 export default function ProfilePage() {
   const navigate = useNavigate();
   const { user, fetchUserProfile, saveUserProfile } = useBookingStore();
   const { theme, setTheme } = useThemeStore();
+  const { language, setLanguage, t } = useTranslation();
 
-  const [language, setLanguage] = useState<'ro' | 'en'>('ro');
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -62,9 +63,9 @@ export default function ProfilePage() {
         email: formData.email.trim(),
         telefon: formData.telefon.trim() || undefined,
       });
-      setSaveSuccess('Modificările profilului au fost salvate în baza de date!');
+      setSaveSuccess(t.profile.saveSuccess);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Nu s-au putut salva modificările.';
+      const msg = err instanceof Error ? err.message : t.profile.saveErrorFallback;
       setSaveError(msg);
     } finally {
       setSaving(false);
@@ -85,25 +86,30 @@ export default function ProfilePage() {
   const roleDetails =
     user.rol === 'STUDENT'
       ? {
-          title: 'Student Universitar',
-          discountText: 'Reducere Student (40%) aplicată automat la fiecare rezervare și abonament',
+          title: t.profile.roleStudentTitle,
+          discountText: t.profile.roleStudentDesc,
         }
       : user.rol === 'PROFESOR'
       ? {
-          title: 'Cadru Didactic / Profesor',
-          discountText: 'Reducere Profesor (20%) aplicată automat la fiecare rezervare și abonament',
+          title: t.profile.roleProfessorTitle,
+          discountText: t.profile.roleProfessorDesc,
+        }
+      : user.rol === 'ADMIN'
+      ? {
+          title: t.profile.roleAdminTitle,
+          discountText: t.profile.roleAdminDesc,
         }
       : {
-          title: 'Utilizator Extern',
-          discountText: 'Tarif standard (0% reducere). Folosește o adresă @student.usv.ro sau @usm.ro la înregistrare pentru reducere.',
+          title: t.profile.roleExternalTitle,
+          discountText: t.profile.roleExternalDesc,
         };
 
   const initials = `${(formData.prenume || 'U').charAt(0)}${(formData.nume || '').charAt(0)}`.toUpperCase();
 
   const themeOptions: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
-    { value: 'light', label: 'Luminos', icon: Sun },
-    { value: 'dark', label: 'Întunecat', icon: Moon },
-    { value: 'system', label: 'Sistem', icon: Monitor },
+    { value: 'light', label: t.theme.light, icon: Sun },
+    { value: 'dark', label: t.theme.dark, icon: Moon },
+    { value: 'system', label: t.theme.system, icon: Monitor },
   ];
 
   const inputCls =
@@ -112,9 +118,9 @@ export default function ProfilePage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Contul meu</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t.profile.title}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Gestionează datele personale, privilegiul universitar și preferințele aplicației
+          {t.profile.subtitle}
         </p>
       </div>
 
@@ -141,10 +147,10 @@ export default function ProfilePage() {
           >
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                Informații personale
+                {t.profile.personalInfoTitle}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Aceste date sunt sincronizate cu profilul tău din sistem și apar pe chitanțele de rezervare
+                {t.profile.personalInfoSubtitle}
               </p>
             </div>
 
@@ -162,7 +168,7 @@ export default function ProfilePage() {
                 </div>
               </div>
               <span className="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-full text-xs font-bold">
-                ID Utilizator #{user.id}
+                {formatMessage(t.profile.userIdBadge, { id: user.id })}
               </span>
             </div>
 
@@ -170,7 +176,7 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                  Prenume
+                  {t.profile.firstNameLabel}
                 </label>
                 <input
                   type="text"
@@ -184,7 +190,7 @@ export default function ProfilePage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                  Nume
+                  {t.profile.lastNameLabel}
                 </label>
                 <input
                   type="text"
@@ -198,7 +204,7 @@ export default function ProfilePage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                  Email
+                  {t.profile.emailLabel}
                 </label>
                 <input
                   type="email"
@@ -212,7 +218,7 @@ export default function ProfilePage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                  Telefon
+                  {t.profile.phoneLabel}
                 </label>
                 <input
                   type="text"
@@ -232,14 +238,14 @@ export default function ProfilePage() {
                 disabled={saving}
                 className="px-5 py-2.5 bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-sm rounded-lg transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
               >
-                {saving ? 'Se salvează...' : 'Salvează modificările'}
+                {saving ? t.profile.savingBtn : t.profile.saveBtn}
               </button>
               <button
                 type="button"
                 onClick={handleReset}
                 className="px-5 py-2.5 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium text-sm rounded-lg transition-colors cursor-pointer"
               >
-                Resetează
+                {t.profile.resetBtn}
               </button>
             </div>
           </form>
@@ -249,7 +255,7 @@ export default function ProfilePage() {
         <div className="space-y-6">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-sm transition-colors">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Statut & Privilegiu
+              {t.profile.statusTitle}
             </h2>
 
             <div className="flex items-center justify-between gap-3">
@@ -258,7 +264,7 @@ export default function ProfilePage() {
               </span>
               <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 rounded-full text-xs font-bold">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Verificat
+                {t.profile.verifiedBadge}
               </span>
             </div>
 
@@ -266,7 +272,9 @@ export default function ProfilePage() {
               <p className="font-medium text-slate-700 dark:text-slate-300">
                 {roleDetails.discountText}
               </p>
-              <p className="text-slate-400 dark:text-slate-500">Cont asociat: {user.email}</p>
+              <p className="text-slate-400 dark:text-slate-500">
+                {t.profile.associatedAccount} {user.email}
+              </p>
             </div>
           </div>
 
@@ -274,7 +282,7 @@ export default function ProfilePage() {
             <div className="flex items-center gap-2">
               <Moon className="w-5 h-5 text-slate-600 dark:text-slate-300" />
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                Aspect aplicație
+                {t.profile.appearanceTitle}
               </h2>
             </div>
 
@@ -305,7 +313,7 @@ export default function ProfilePage() {
             <div className="flex items-center gap-2">
               <Globe className="w-5 h-5 text-slate-600 dark:text-slate-300" />
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                Limba aplicației
+                {t.profile.languageTitle}
               </h2>
             </div>
 
@@ -319,7 +327,7 @@ export default function ProfilePage() {
                     : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                 }`}
               >
-                <span>🇷🇴 Română</span>
+                <span>🇷🇴 {t.lang.roLabel}</span>
                 {language === 'ro' && (
                   <Check className="w-4 h-4 text-blue-900 dark:text-blue-300" />
                 )}
@@ -334,7 +342,7 @@ export default function ProfilePage() {
                     : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                 }`}
               >
-                <span>🇬🇧 English</span>
+                <span>🇬🇧 {t.lang.enLabel}</span>
                 {language === 'en' && (
                   <Check className="w-4 h-4 text-blue-900 dark:text-blue-300" />
                 )}

@@ -27,6 +27,7 @@ import {
   formatPriceRon,
   type FeedbackMessage,
 } from './adminUtils';
+import { formatMessage, useTranslation } from '../../i18n';
 
 interface AdminTerenuriTabProps {
   onFeedback: (msg: FeedbackMessage) => void;
@@ -37,6 +38,7 @@ export default function AdminTerenuriTab({
   onFeedback,
   onMutationSuccess,
 }: AdminTerenuriTabProps) {
+  const { t, dateLocale } = useTranslation();
   const [terenuri, setTerenuri] = useState<CourtDto[]>([]);
   const [blocaje, setBlocaje] = useState<BlocajDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,10 +79,7 @@ export default function AdminTerenuriTab({
         }
       } catch (err) {
         if (active) {
-          const parsed = extractApiError(
-            err,
-            'Nu s-au putut încărca terenurile și blocările.'
-          );
+          const parsed = extractApiError(err, t.admin.courtsTab.loadError);
           onFeedback({ type: 'error', text: parsed.message });
         }
       } finally {
@@ -94,7 +93,7 @@ export default function AdminTerenuriTab({
     return () => {
       active = false;
     };
-  }, [refreshKey, onFeedback]);
+  }, [refreshKey, onFeedback, t.admin.courtsTab.loadError]);
 
   const openEditTerenModal = (teren: CourtDto) => {
     setEditingTeren(teren);
@@ -111,12 +110,12 @@ export default function AdminTerenuriTab({
     const durataNum = Number(editDurata);
 
     if (Number.isNaN(tarifNum) || tarifNum < 0) {
-      onFeedback({ type: 'error', text: 'Tariful orar trebuie să fie un număr pozitiv.' });
+      onFeedback({ type: 'error', text: t.admin.courtsTab.ratePositiveError });
       return;
     }
 
     if (Number.isNaN(durataNum) || durataNum < 1) {
-      onFeedback({ type: 'error', text: 'Durata minimă trebuie să fie cel puțin 1 oră.' });
+      onFeedback({ type: 'error', text: t.admin.courtsTab.durationMinError });
       return;
     }
 
@@ -130,13 +129,13 @@ export default function AdminTerenuriTab({
 
       onFeedback({
         type: 'success',
-        text: `Terenul „${editingTeren.nume}” a fost actualizat.`,
+        text: formatMessage(t.admin.courtsTab.updateSuccess, { name: editingTeren.nume }),
       });
       setEditingTeren(null);
       setRefreshKey((k) => k + 1);
       await onMutationSuccess();
     } catch (err) {
-      const parsed = extractApiError(err, 'Nu s-a putut actualiza terenul.');
+      const parsed = extractApiError(err, t.admin.courtsTab.updateError);
       onFeedback({ type: 'error', text: parsed.message });
     } finally {
       setSavingTeren(false);
@@ -145,12 +144,12 @@ export default function AdminTerenuriTab({
 
   const submitBlocaj = async (forceCancelExisting: boolean) => {
     if (!selectedTerenId) {
-      onFeedback({ type: 'error', text: 'Selectează un teren pentru blocare.' });
+      onFeedback({ type: 'error', text: t.admin.courtsTab.selectCourtError });
       return;
     }
 
     if (!dataStart || !dataEnd) {
-      onFeedback({ type: 'error', text: 'Completează data/ora de început și de sfârșit.' });
+      onFeedback({ type: 'error', text: t.admin.courtsTab.missingDatesError });
       return;
     }
 
@@ -160,13 +159,13 @@ export default function AdminTerenuriTab({
     if (endIso <= startIso) {
       onFeedback({
         type: 'error',
-        text: 'Data/ora de sfârșit trebuie să fie după data/ora de început.',
+        text: t.admin.courtsTab.invalidDateOrderError,
       });
       return;
     }
 
     if (!motiv.trim()) {
-      onFeedback({ type: 'error', text: 'Introdu motivul blocării intervalului.' });
+      onFeedback({ type: 'error', text: t.admin.courtsTab.missingReasonError });
       return;
     }
 
@@ -181,12 +180,14 @@ export default function AdminTerenuriTab({
 
       const extraMsg =
         res.cancelledReservationsCount > 0
-          ? ` (${res.cancelledReservationsCount} rezervări suprapuse au fost anulate)`
+          ? formatMessage(t.admin.courtsTab.cancelledSuffix, {
+              count: res.cancelledReservationsCount,
+            })
           : '';
 
       onFeedback({
         type: 'success',
-        text: `Intervalul a fost blocat cu succes${extraMsg}.`,
+        text: formatMessage(t.admin.courtsTab.blockSuccess, { extra: extraMsg }),
       });
 
       setConflictReservations([]);
@@ -196,12 +197,12 @@ export default function AdminTerenuriTab({
       setRefreshKey((k) => k + 1);
       await onMutationSuccess();
     } catch (err) {
-      const parsed = extractApiError(err, 'Nu s-a putut crea blocarea.');
+      const parsed = extractApiError(err, t.admin.courtsTab.blockError);
       if (parsed.status === 409 && parsed.affectedReservations?.length) {
         setConflictReservations(parsed.affectedReservations);
         onFeedback({
           type: 'error',
-          text: 'Există rezervări active care se suprapun cu intervalul ales. Confirmă forțarea blocării dacă dorești anularea lor.',
+          text: t.admin.courtsTab.conflictError,
         });
       } else {
         onFeedback({ type: 'error', text: parsed.message });
@@ -223,12 +224,12 @@ export default function AdminTerenuriTab({
       await deleteAdminBlocaj(blocaj.id);
       onFeedback({
         type: 'success',
-        text: `Blocarea de pe terenul „${blocaj.terenNume}” a fost ștearsă.`,
+        text: formatMessage(t.admin.courtsTab.deleteBlockSuccess, { name: blocaj.terenNume }),
       });
       setRefreshKey((k) => k + 1);
       await onMutationSuccess();
     } catch (err) {
-      const parsed = extractApiError(err, 'Nu s-a putut șterge blocarea.');
+      const parsed = extractApiError(err, t.admin.courtsTab.deleteBlockError);
       onFeedback({ type: 'error', text: parsed.message });
     } finally {
       setDeletingBlocajId(null);
@@ -244,10 +245,10 @@ export default function AdminTerenuriTab({
       <div>
         <div className="mb-3">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            Terenuri sportive
+            {t.admin.courtsTab.courtsTitle}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Configurează tariful orar, durata minimă de rezervare și starea acoperirii terenurilor.
+            {t.admin.courtsTab.courtsSubtitle}
           </p>
         </div>
 
@@ -255,13 +256,13 @@ export default function AdminTerenuriTab({
           <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
             <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="px-4 py-3 text-left">Teren</th>
-                <th className="px-4 py-3 text-left">Complex</th>
-                <th className="px-4 py-3 text-left">Sport</th>
-                <th className="px-4 py-3 text-center">Stare acoperire</th>
-                <th className="px-4 py-3 text-center">Durată min.</th>
-                <th className="px-4 py-3 text-right">Tarif orar</th>
-                <th className="px-4 py-3 text-right">Acțiuni</th>
+                <th className="px-4 py-3 text-left">{t.admin.courtsTab.colCourt}</th>
+                <th className="px-4 py-3 text-left">{t.admin.courtsTab.colComplex}</th>
+                <th className="px-4 py-3 text-left">{t.admin.courtsTab.colSport}</th>
+                <th className="px-4 py-3 text-center">{t.admin.courtsTab.colCoverage}</th>
+                <th className="px-4 py-3 text-center">{t.admin.courtsTab.colMinDuration}</th>
+                <th className="px-4 py-3 text-right">{t.admin.courtsTab.colHourlyRate}</th>
+                <th className="px-4 py-3 text-right">{t.admin.courtsTab.colActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -271,7 +272,7 @@ export default function AdminTerenuriTab({
                     colSpan={7}
                     className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
                   >
-                    Se încarcă terenurile...
+                    {t.admin.courtsTab.loadingCourts}
                   </td>
                 </tr>
               ) : terenuri.length === 0 ? (
@@ -280,50 +281,50 @@ export default function AdminTerenuriTab({
                     colSpan={7}
                     className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
                   >
-                    Nu există terenuri înregistrate.
+                    {t.admin.courtsTab.emptyCourts}
                   </td>
                 </tr>
               ) : (
-                terenuri.map((t) => (
+                terenuri.map((court) => (
                   <tr
-                    key={t.id}
+                    key={court.id}
                     className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
                   >
                     <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-                      {t.nume}
+                      {court.nume}
                     </td>
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                        {t.complexNume}
+                        {court.complexNume}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{t.tipSport}</td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{court.tipSport}</td>
                     <td className="px-4 py-3 text-center">
                       <span
                         className={`inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full border ${
-                          t.esteAcoperit
+                          court.esteAcoperit
                             ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                         }`}
                       >
-                        {t.esteAcoperit ? 'Acoperit' : 'În aer liber'}
+                        {court.esteAcoperit ? t.admin.courtsTab.covered : t.admin.courtsTab.outdoor}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center text-slate-700 dark:text-slate-300">
-                      {t.durataMinimaOre}h
+                      {court.durataMinimaOre}{t.common.hourShort}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-slate-100">
-                      {formatPriceRon(t.tarifOrarStandard)}
+                      {formatPriceRon(court.tarifOrarStandard)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
-                        onClick={() => openEditTerenModal(t)}
+                        onClick={() => openEditTerenModal(court)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        Editează
+                        {t.common.edit}
                       </button>
                     </td>
                   </tr>
@@ -339,7 +340,7 @@ export default function AdminTerenuriTab({
         <div className="flex items-center gap-2 mb-3">
           <Ban className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            Blochează interval orar
+            {t.admin.courtsTab.blockSectionTitle}
           </h3>
         </div>
 
@@ -349,7 +350,7 @@ export default function AdminTerenuriTab({
         >
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Teren *
+              {t.admin.courtsTab.courtRequired}
             </label>
             <select
               required
@@ -360,10 +361,10 @@ export default function AdminTerenuriTab({
               }}
               className={inputCls}
             >
-              <option value="">Selectează terenul...</option>
-              {terenuri.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nume} ({t.complexNume})
+              <option value="">{t.admin.courtsTab.selectCourtPlaceholder}</option>
+              {terenuri.map((court) => (
+                <option key={court.id} value={court.id}>
+                  {court.nume} ({court.complexNume})
                 </option>
               ))}
             </select>
@@ -371,7 +372,7 @@ export default function AdminTerenuriTab({
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Dată / oră start *
+              {t.admin.courtsTab.startDateTimeRequired}
             </label>
             <input
               type="datetime-local"
@@ -387,7 +388,7 @@ export default function AdminTerenuriTab({
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Dată / oră sfârșit *
+              {t.admin.courtsTab.endDateTimeRequired}
             </label>
             <input
               type="datetime-local"
@@ -403,14 +404,14 @@ export default function AdminTerenuriTab({
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Motiv blocare *
+              {t.admin.courtsTab.reasonRequired}
             </label>
             <input
               type="text"
               required
               value={motiv}
               onChange={(e) => setMotiv(e.target.value)}
-              placeholder="Ex. Mentenanță suprafață"
+              placeholder={t.admin.courtsTab.reasonPlaceholder}
               className={inputCls}
             />
           </div>
@@ -422,7 +423,7 @@ export default function AdminTerenuriTab({
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition-colors disabled:opacity-50 cursor-pointer"
             >
               <Ban className="w-3.5 h-3.5" />
-              {creatingBlocaj ? 'Se salvează...' : 'Blochează intervalul'}
+              {creatingBlocaj ? t.common.saving : t.admin.courtsTab.blockIntervalBtn}
             </button>
           </div>
         </form>
@@ -433,15 +434,17 @@ export default function AdminTerenuriTab({
             <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200 font-semibold mb-2">
               <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <span>
-                S-au găsit {conflictReservations.length} rezervări active pe acest interval:
+                {formatMessage(t.admin.courtsTab.conflictFound, {
+                  count: conflictReservations.length,
+                })}
               </span>
             </div>
             <ul className="space-y-1 ml-6 mb-3 text-amber-800 dark:text-amber-300 list-disc">
               {conflictReservations.map((r) => (
                 <li key={r.id}>
                   <span className="font-mono font-bold">{r.codRezervare}</span> —{' '}
-                  {r.utilizatorNume} ({r.utilizatorEmail}) | {formatDateTimeRo(r.dataStart)} –{' '}
-                  {formatDateTimeRo(r.dataEnd)}
+                  {r.utilizatorNume} ({r.utilizatorEmail}) | {formatDateTimeRo(r.dataStart, dateLocale)} –{' '}
+                  {formatDateTimeRo(r.dataEnd, dateLocale)}
                 </li>
               ))}
             </ul>
@@ -451,7 +454,7 @@ export default function AdminTerenuriTab({
                 onClick={() => setConflictReservations([])}
                 className="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer"
               >
-                Anulează
+                {t.common.cancel}
               </button>
               <button
                 type="button"
@@ -459,7 +462,7 @@ export default function AdminTerenuriTab({
                 onClick={() => void submitBlocaj(true)}
                 className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold disabled:opacity-50 cursor-pointer"
               >
-                Forțează blocarea și anulează rezervările afectate
+                {t.admin.courtsTab.forceBlockBtn}
               </button>
             </div>
           </div>
@@ -470,7 +473,7 @@ export default function AdminTerenuriTab({
       <div>
         <div className="mb-3">
           <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            Blocări active și viitoare ({blocaje.length})
+            {formatMessage(t.admin.courtsTab.activeBlocksTitle, { count: blocaje.length })}
           </h3>
         </div>
 
@@ -478,10 +481,10 @@ export default function AdminTerenuriTab({
           <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
             <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="px-4 py-3 text-left">Teren & Complex</th>
-                <th className="px-4 py-3 text-left">Interval blocat</th>
-                <th className="px-4 py-3 text-left">Motiv</th>
-                <th className="px-4 py-3 text-right">Acțiuni</th>
+                <th className="px-4 py-3 text-left">{t.admin.bookingsTab.colCourtComplex}</th>
+                <th className="px-4 py-3 text-left">{t.admin.courtsTab.colBlockedInterval}</th>
+                <th className="px-4 py-3 text-left">{t.admin.courtsTab.colReason}</th>
+                <th className="px-4 py-3 text-right">{t.admin.courtsTab.colActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -491,7 +494,7 @@ export default function AdminTerenuriTab({
                     colSpan={4}
                     className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
                   >
-                    Se încarcă blocările...
+                    {t.admin.courtsTab.loadingBlocks}
                   </td>
                 </tr>
               ) : blocaje.length === 0 ? (
@@ -500,7 +503,7 @@ export default function AdminTerenuriTab({
                     colSpan={4}
                     className="px-4 py-8 text-center text-slate-500 dark:text-slate-400"
                   >
-                    Nu există blocări active sau viitoare.
+                    {t.admin.courtsTab.emptyBlocks}
                   </td>
                 </tr>
               ) : (
@@ -520,7 +523,7 @@ export default function AdminTerenuriTab({
                     <td className="px-4 py-3 whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                        {formatDateTimeRo(b.dataStart)} → {formatDateTimeRo(b.dataEnd)}
+                        {formatDateTimeRo(b.dataStart, dateLocale)} → {formatDateTimeRo(b.dataEnd, dateLocale)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{b.motiv}</td>
@@ -532,7 +535,9 @@ export default function AdminTerenuriTab({
                         className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        {deletingBlocajId === b.id ? 'Se șterge...' : 'Șterge blocarea'}
+                        {deletingBlocajId === b.id
+                          ? t.common.deleting
+                          : t.admin.courtsTab.deleteBlockBtn}
                       </button>
                     </td>
                   </tr>
@@ -550,7 +555,7 @@ export default function AdminTerenuriTab({
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Editează teren
+                  {t.admin.courtsTab.editModalTitle}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {editingTeren.nume} • {editingTeren.complexNume}
@@ -568,7 +573,7 @@ export default function AdminTerenuriTab({
             <form onSubmit={(e) => void handleSaveTeren(e)} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Tarif orar standard (RON/oră)
+                  {t.admin.courtsTab.hourlyRateLabel}
                 </label>
                 <input
                   type="number"
@@ -583,7 +588,7 @@ export default function AdminTerenuriTab({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Durată minimă rezervare (ore)
+                  {t.admin.courtsTab.minDurationLabel}
                 </label>
                 <input
                   type="number"
@@ -603,7 +608,7 @@ export default function AdminTerenuriTab({
                   onChange={(e) => setEditAcoperit(e.target.checked)}
                   className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500"
                 />
-                <span>Teren acoperit / sală interioară</span>
+                <span>{t.admin.courtsTab.indoorCheckbox}</span>
               </label>
 
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -612,7 +617,7 @@ export default function AdminTerenuriTab({
                   onClick={() => setEditingTeren(null)}
                   className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
-                  Anulează
+                  {t.common.cancel}
                 </button>
                 <button
                   type="submit"
@@ -620,7 +625,7 @@ export default function AdminTerenuriTab({
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white disabled:opacity-50 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  {savingTeren ? 'Se salvează...' : 'Salvează modificările'}
+                  {savingTeren ? t.common.saving : t.common.saveChanges}
                 </button>
               </div>
             </form>

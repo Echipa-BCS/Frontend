@@ -1,14 +1,17 @@
 import { Check } from 'lucide-react';
+import { useTranslation } from '../../i18n';
 
 interface StepperProps {
   currentStep: 1 | 2 | 3;
 }
 
 export default function BookingStepper({ currentStep }: StepperProps) {
+  const { t } = useTranslation();
+
   const steps = [
-    { number: 1, label: 'Interval' },
-    { number: 2, label: 'Echipament' },
-    { number: 3, label: 'Plată' },
+    { number: 1, label: t.stepper.step1 },
+    { number: 2, label: t.stepper.step2 },
+    { number: 3, label: t.stepper.step3 },
   ];
 
   return (

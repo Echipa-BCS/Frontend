@@ -3,9 +3,11 @@ import { useNavigate, Link } from 'react-router-dom';
 import BookingStepper from '../components/layout/BookingStepper';
 import { useBookingStore } from '../store/bookingStore';
 import { CreditCard, ShieldCheck, AlertCircle, Ticket } from 'lucide-react';
+import { formatMessage, useTranslation } from '../i18n';
 
 export default function BookingPaymentPage() {
   const navigate = useNavigate();
+  const { t, dateLocale } = useTranslation();
   const {
     confirmPaymentSingleSession,
     confirmPaymentSubscription,
@@ -100,11 +102,11 @@ export default function BookingPaymentPage() {
             onClick={() => navigate('/rezervare/echipament')}
             className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline mb-1 inline-block cursor-pointer"
           >
-            ← Înapoi la echipament
+            {t.payment.backToEquipment}
           </button>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Finalizează plata</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{t.payment.title}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Alege metoda de plată (card bancar sau abonament activ) și confirmă rezervarea
+            {t.payment.subtitle}
           </p>
         </div>
         <BookingStepper currentStep={3} />
@@ -125,7 +127,7 @@ export default function BookingPaymentPage() {
           {/* Selector metodă de plată */}
           <div>
             <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base mb-3">
-              1. Alege modalitatea de plată
+              {t.payment.step1Title}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
@@ -140,10 +142,10 @@ export default function BookingPaymentPage() {
                 <CreditCard className="w-5 h-5 text-blue-900 dark:text-blue-400 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold text-sm text-slate-900 dark:text-slate-100 block">
-                    Plată sesiune unică (Card)
+                    {t.payment.singleSessionTitle}
                   </span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
-                    Achită {total} lei acum prin procesatorul simulat
+                    {formatMessage(t.payment.singleSessionDesc, { total })}
                   </span>
                 </div>
               </button>
@@ -160,12 +162,12 @@ export default function BookingPaymentPage() {
                 <Ticket className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold text-sm text-slate-900 dark:text-slate-100 block">
-                    Folosește abonamentul activ
+                    {t.payment.subscriptionTitle}
                   </span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
                     {activeSubscription
-                      ? `${activeSubscription.sedinteRamase} ședințe disponibile`
-                      : 'Niciun abonament activ'}
+                      ? formatMessage(t.payment.sessionsAvailable, { count: activeSubscription.sedinteRamase })
+                      : t.payment.noActiveSubscriptionShort}
                   </span>
                 </div>
               </button>
@@ -175,12 +177,12 @@ export default function BookingPaymentPage() {
           {paymentType === 'individual' ? (
             <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-                2. Detalii card bancar (simulare)
+                {t.payment.step2CardTitle}
               </h3>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                  Nume titular card
+                  {t.payment.cardHolderLabel}
                 </label>
                 <div className="relative">
                   <CreditCard className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-3" />
@@ -197,7 +199,7 @@ export default function BookingPaymentPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                  Număr card
+                  {t.payment.cardNumberLabel}
                 </label>
                 <input
                   type="text"
@@ -213,21 +215,21 @@ export default function BookingPaymentPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                    Data expirării
+                    {t.payment.expiryLabel}
                   </label>
                   <input
                     type="text"
                     value={formData.expiry}
                     onChange={handleChange}
                     name="expiry"
-                    placeholder="LL/AA"
+                    placeholder={t.payment.expiryPlaceholder}
                     required
                     className={inputCls}
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">
-                    CVV
+                    {t.payment.cvvLabel}
                   </label>
                   <input
                     type="password"
@@ -245,35 +247,36 @@ export default function BookingPaymentPage() {
           ) : (
             <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-                2. Verificare abonament
+                {t.payment.step2SubTitle}
               </h3>
               {activeSubscription ? (
                 <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-emerald-900 dark:text-emerald-200 text-sm flex items-center gap-1.5">
                       <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                      Abonament {activeSubscription.tip.replace('_', ' ')}
+                      {t.payment.subscriptionNamePrefix} {activeSubscription.tip.replace('_', ' ')}
                     </span>
                     <span className="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 rounded-full text-xs font-bold">
-                      {activeSubscription.sedinteRamase} ședințe rămase
+                      {formatMessage(t.payment.sessionsRemaining, { count: activeSubscription.sedinteRamase })}
                     </span>
                   </div>
                   <p className="text-xs text-emerald-800 dark:text-emerald-300">
-                    La confirmare se va deduce <strong>1 ședință</strong> din abonamentul tău activ (cost suplimentar: 0 lei).
+                    {t.payment.subscriptionDeductionNote}{' '}
+                    <strong>{t.payment.oneSessionStrong}</strong> {t.payment.subscriptionDeductionSuffix}
                   </p>
                 </div>
               ) : (
                 <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-800 dark:text-amber-300 space-y-2">
                   <p className="font-semibold">
-                    Nu ai niciun abonament activ cu ședințe disponibile în acest moment.
+                    {t.payment.noActiveSubTitle}
                   </p>
                   <p>
-                    Poți achita cu cardul bancar sau poți activa un abonament nou din secțiunea{' '}
+                    {t.payment.noActiveSubTextPrefix}{' '}
                     <Link
                       to="/abonamente"
                       className="underline font-bold text-blue-900 dark:text-blue-400"
                     >
-                      Abonamente
+                      {t.payment.subscriptionsLink}
                     </Link>
                     .
                   </p>
@@ -293,48 +296,48 @@ export default function BookingPaymentPage() {
             className="w-full py-3 bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-bold text-sm rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
           >
             {bookingLoading
-              ? 'Se procesează plata...'
+              ? t.payment.processingPayment
               : paymentType === 'individual'
-              ? `Plătește ${total} lei și confirmă rezervarea`
-              : 'Confirmă folosind 1 ședință din abonament'}
+              ? formatMessage(t.payment.payCardBtn, { total })
+              : t.payment.paySubBtn}
           </button>
         </form>
 
         {/* Sumar lateral */}
         <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 h-fit transition-colors">
           <div className="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-lg p-3 text-xs text-amber-800 dark:text-amber-300 font-semibold flex items-center justify-between">
-            <span>⏱ Blocaj activ</span>
+            <span>{t.payment.activeLock}</span>
             <span className="font-bold text-amber-900 dark:text-amber-200">
               {formatTimer(timerSeconds)}
             </span>
           </div>
 
           <div>
-            <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">Sumar rezervare</h3>
+            <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">{t.payment.summaryTitle}</h3>
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 mt-1">
-              {selectedCourt?.nume || selectedCourtName || `Teren #${reservation.terenId}`}
+              {selectedCourt?.nume || selectedCourtName || formatMessage(t.equipment.courtFallback, { id: reservation.terenId })}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-              Cod: #{reservation.codRezervare.slice(0, 10)}
+              {t.equipment.codePrefix} #{reservation.codRezervare.slice(0, 10)}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {startDate.toLocaleDateString('ro-RO')} ·{' '}
-              {startDate.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })} –{' '}
-              {endDate.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
+              {startDate.toLocaleDateString(dateLocale)} ·{' '}
+              {startDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })} –{' '}
+              {endDate.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}
             </p>
           </div>
 
           <div className="border-t border-b border-slate-100 dark:border-slate-800 py-3 space-y-2 text-xs text-slate-600 dark:text-slate-300">
             <div className="flex justify-between">
-              <span>Teren (cu reducere rol)</span>
+              <span>{t.payment.courtWithDiscount}</span>
               <span className="font-semibold text-slate-800 dark:text-slate-200">
-                {discountedCourtPrice} lei
+                {discountedCourtPrice} {t.common.currency}
               </span>
             </div>
             {reservation.discountAplicat > 0 && (
               <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
-                <span>Economisit prin rol ({user?.rol})</span>
-                <span>-{reservation.discountAplicat} lei</span>
+                <span>{formatMessage(t.payment.savedByRole, { role: user?.rol ?? '' })}</span>
+                <span>-{reservation.discountAplicat} {t.common.currency}</span>
               </div>
             )}
             {selectedEquipment
@@ -345,22 +348,24 @@ export default function BookingPaymentPage() {
                     {e.name} × {e.selectedCount}
                   </span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {e.pricePerSession * e.selectedCount} lei
+                    {e.pricePerSession * e.selectedCount} {t.common.currency}
                   </span>
                 </div>
               ))}
           </div>
 
           <div className="flex justify-between items-center font-bold text-slate-900 dark:text-slate-100">
-            <span>Total de plată</span>
+            <span>{t.payment.totalToPay}</span>
             <span className="text-2xl font-extrabold">
-              {paymentType === 'subscription' && activeSubscription ? '0 lei (Abonament)' : `${total} lei`}
+              {paymentType === 'subscription' && activeSubscription
+                ? t.payment.freeWithSubscription
+                : `${total} ${t.common.currency}`}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Modalitate:{' '}
+            {t.payment.methodLabel}{' '}
             <strong className="text-slate-700 dark:text-slate-200">
-              {paymentType === 'individual' ? 'Card bancar' : 'Abonament activ'}
+              {paymentType === 'individual' ? t.payment.methodCard : t.payment.methodSubscription}
             </strong>
           </p>
         </div>

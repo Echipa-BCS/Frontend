@@ -21,10 +21,12 @@ import AdminRezervariTab from '../components/admin/AdminRezervariTab';
 import AdminTerenuriTab from '../components/admin/AdminTerenuriTab';
 import AdminEchipamentTab from '../components/admin/AdminEchipamentTab';
 import type { FeedbackMessage } from '../components/admin/adminUtils';
+import { useTranslation } from '../i18n';
 
 type AdminTab = 'rezervari' | 'terenuri' | 'echipament';
 
 export default function AdminPage() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<AdminTab>('rezervari');
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -87,7 +89,7 @@ export default function AdminPage() {
         if (active) {
           setFeedback({
             type: 'error',
-            text: 'Nu s-au putut încărca datele administrative. Verifică conexiunea cu serverul.',
+            text: t.admin.loadError,
           });
         }
       } finally {
@@ -101,22 +103,22 @@ export default function AdminPage() {
     return () => {
       active = false;
     };
-  }, [refreshTrigger]);
+  }, [refreshTrigger, t.admin.loadError]);
 
   const tabs: { id: AdminTab; label: string; icon: ReactNode }[] = [
     {
       id: 'rezervari',
-      label: 'Rezervări',
+      label: t.admin.tabBookings,
       icon: <CalendarCheck className="w-4 h-4" />,
     },
     {
       id: 'terenuri',
-      label: 'Terenuri & Indisponibilitate',
+      label: t.admin.tabCourts,
       icon: <Ban className="w-4 h-4" />,
     },
     {
       id: 'echipament',
-      label: 'Echipament',
+      label: t.admin.tabEquipment,
       icon: <Package className="w-4 h-4" />,
     },
   ];
@@ -128,14 +130,13 @@ export default function AdminPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 mb-2">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Panou Administrare
+            {t.admin.badge}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">
-            Administrare Campus Sportiv
+            {t.admin.title}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Gestionează rezervările, intervalele de indisponibilitate ale terenurilor și inventarul
-            de echipamente.
+            {t.admin.subtitle}
           </p>
         </div>
 
@@ -146,7 +147,7 @@ export default function AdminPage() {
           className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${loadingSummary ? 'animate-spin' : ''}`} />
-          Reîmprospătează
+          {t.admin.refreshBtn}
         </button>
       </div>
 
@@ -171,7 +172,7 @@ export default function AdminPage() {
             type="button"
             onClick={() => setFeedback(null)}
             className="opacity-70 hover:opacity-100 cursor-pointer"
-            aria-label="Închide mesajul"
+            aria-label={t.common.closeMessage}
           >
             <X className="w-4 h-4" />
           </button>
@@ -184,7 +185,7 @@ export default function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                Rezervări active azi
+                {t.admin.cardBookingsToday}
               </p>
               <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-2">
                 {loadingSummary ? '—' : rezervariAziCount}
@@ -195,7 +196,7 @@ export default function AdminPage() {
             </div>
           </div>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-3">
-            Confirmate sau temporar blocate în ziua curentă
+            {t.admin.cardBookingsTodayDesc}
           </p>
         </div>
 
@@ -203,7 +204,7 @@ export default function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                Blocări active
+                {t.admin.cardActiveBlocks}
               </p>
               <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-2">
                 {loadingSummary ? '—' : blocajeActiveCount}
@@ -214,7 +215,7 @@ export default function AdminPage() {
             </div>
           </div>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-3">
-            Intervale de mentenanță sau evenimente programate
+            {t.admin.cardActiveBlocksDesc}
           </p>
         </div>
 
@@ -222,7 +223,7 @@ export default function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                Echipamente
+                {t.admin.cardEquipment}
               </p>
               <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-2">
                 {loadingSummary ? '—' : echipamenteCount}
@@ -233,7 +234,7 @@ export default function AdminPage() {
             </div>
           </div>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-3">
-            Articole disponibile în complexele sportive
+            {t.admin.cardEquipmentDesc}
           </p>
         </div>
       </div>

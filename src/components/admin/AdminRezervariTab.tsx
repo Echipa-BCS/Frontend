@@ -27,6 +27,7 @@ import {
   formatPriceRon,
   type FeedbackMessage,
 } from './adminUtils';
+import { formatMessage, useTranslation } from '../../i18n';
 
 interface AdminRezervariTabProps {
   terenuri: CourtDto[];
@@ -34,20 +35,21 @@ interface AdminRezervariTabProps {
   onMutationSuccess: () => Promise<void>;
 }
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'Toate statusurile' },
-  { value: 'CONFIRMATA', label: 'Confirmată' },
-  { value: 'TEMPORAR_BLOCATA', label: 'Temporar blocată' },
-  { value: 'FINALIZATA', label: 'Finalizată' },
-  { value: 'ANULATA', label: 'Anulată' },
-  { value: 'EXPIRATA', label: 'Expirată' },
-];
-
 export default function AdminRezervariTab({
   terenuri,
   onFeedback,
   onMutationSuccess,
 }: AdminRezervariTabProps) {
+  const { t, dateLocale } = useTranslation();
+
+  const statusOptions = [
+    { value: '', label: t.admin.bookingsTab.allStatuses },
+    { value: 'CONFIRMATA', label: t.admin.bookingsTab.statusConfirmed },
+    { value: 'TEMPORAR_BLOCATA', label: t.admin.bookingsTab.statusTempLocked },
+    { value: 'FINALIZATA', label: t.admin.bookingsTab.statusCompleted },
+    { value: 'ANULATA', label: t.admin.bookingsTab.statusCancelled },
+    { value: 'EXPIRATA', label: t.admin.bookingsTab.statusExpired },
+  ];
   const [stareInput, setStareInput] = useState('');
   const [terenIdInput, setTerenIdInput] = useState('');
   const [fromInput, setFromInput] = useState('');
@@ -84,7 +86,7 @@ export default function AdminRezervariTab({
         }
       } catch (err) {
         if (active) {
-          const parsed = extractApiError(err, 'Nu s-au putut încărca rezervările.');
+          const parsed = extractApiError(err, t.admin.bookingsTab.loadError);
           onFeedback({ type: 'error', text: parsed.message });
         }
       } finally {
@@ -98,7 +100,7 @@ export default function AdminRezervariTab({
     return () => {
       active = false;
     };
-  }, [appliedFilters, refreshKey, onFeedback]);
+  }, [appliedFilters, refreshKey, onFeedback, t.admin.bookingsTab.loadError]);
 
   const handleApplyFilters = (e: FormEvent) => {
     e.preventDefault();
@@ -130,13 +132,13 @@ export default function AdminRezervariTab({
       await cancelAdminRezervare(cancelTarget.id);
       onFeedback({
         type: 'success',
-        text: `Rezervarea ${cancelTarget.codRezervare} a fost anulată, iar stocul/abonamentul au fost restaurate.`,
+        text: formatMessage(t.admin.bookingsTab.cancelSuccess, { code: cancelTarget.codRezervare }),
       });
       setCancelTarget(null);
       setRefreshKey((k) => k + 1);
       await onMutationSuccess();
     } catch (err) {
-      const parsed = extractApiError(err, 'Eroare la anularea rezervării.');
+      const parsed = extractApiError(err, t.admin.bookingsTab.cancelError);
       onFeedback({ type: 'error', text: parsed.message });
     } finally {
       setActionLoadingId(null);
@@ -150,12 +152,12 @@ export default function AdminRezervariTab({
       await updateAdminRezervareStatus(rez.id, 'FINALIZATA');
       onFeedback({
         type: 'success',
-        text: `Rezervarea ${rez.codRezervare} a fost marcată ca FINALIZATA.`,
+        text: formatMessage(t.admin.bookingsTab.completeSuccess, { code: rez.codRezervare }),
       });
       setRefreshKey((k) => k + 1);
       await onMutationSuccess();
     } catch (err) {
-      const parsed = extractApiError(err, 'Eroare la actualizarea statusului rezervării.');
+      const parsed = extractApiError(err, t.admin.bookingsTab.completeError);
       onFeedback({ type: 'error', text: parsed.message });
     } finally {
       setActionLoadingId(null);
@@ -189,7 +191,7 @@ export default function AdminRezervariTab({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Căutare cod / email
+              {t.admin.bookingsTab.searchLabel}
             </label>
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -197,7 +199,7 @@ export default function AdminRezervariTab({
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Ex. REZ-... sau email"
+                placeholder={t.admin.bookingsTab.searchPlaceholder}
                 className={`${inputCls} pl-9`}
               />
             </div>
@@ -205,14 +207,14 @@ export default function AdminRezervariTab({
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Status
+              {t.admin.bookingsTab.statusLabel}
             </label>
             <select
               value={stareInput}
               onChange={(e) => setStareInput(e.target.value)}
               className={inputCls}
             >
-              {STATUS_OPTIONS.map((opt) => (
+              {statusOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -222,14 +224,14 @@ export default function AdminRezervariTab({
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Teren
+              {t.admin.bookingsTab.courtLabel}
             </label>
             <select
               value={terenIdInput}
               onChange={(e) => setTerenIdInput(e.target.value)}
               className={inputCls}
             >
-              <option value="">Toate terenurile</option>
+              <option value="">{t.admin.bookingsTab.allCourts}</option>
               {terenuri.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.nume} ({t.complexNume})
@@ -240,7 +242,7 @@ export default function AdminRezervariTab({
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              De la data
+              {t.admin.bookingsTab.fromDateLabel}
             </label>
             <input
               type="date"
@@ -252,7 +254,7 @@ export default function AdminRezervariTab({
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Până la data
+              {t.admin.bookingsTab.toDateLabel}
             </label>
             <input
               type="date"
@@ -269,14 +271,14 @@ export default function AdminRezervariTab({
             onClick={handleResetFilters}
             className="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            Resetează
+            {t.common.reset}
           </button>
           <button
             type="submit"
             className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-blue-900 hover:bg-blue-950 dark:bg-blue-600 dark:hover:bg-blue-500 text-white transition-colors cursor-pointer"
           >
             <Filter className="w-3.5 h-3.5" />
-            Filtrează rezervările
+            {t.admin.bookingsTab.filterBtn}
           </button>
         </div>
       </form>
@@ -285,13 +287,13 @@ export default function AdminRezervariTab({
         <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">
             <tr>
-              <th className="px-4 py-3 text-left">Cod & Interval</th>
-              <th className="px-4 py-3 text-left">Utilizator</th>
-              <th className="px-4 py-3 text-left">Teren & Complex</th>
-              <th className="px-4 py-3 text-left">Echipament închiriat</th>
-              <th className="px-4 py-3 text-right">Total</th>
-              <th className="px-4 py-3 text-center">Status</th>
-              <th className="px-4 py-3 text-right">Acțiuni</th>
+              <th className="px-4 py-3 text-left">{t.admin.bookingsTab.colCodeInterval}</th>
+              <th className="px-4 py-3 text-left">{t.admin.bookingsTab.colUser}</th>
+              <th className="px-4 py-3 text-left">{t.admin.bookingsTab.colCourtComplex}</th>
+              <th className="px-4 py-3 text-left">{t.admin.bookingsTab.colEquipment}</th>
+              <th className="px-4 py-3 text-right">{t.admin.bookingsTab.colTotal}</th>
+              <th className="px-4 py-3 text-center">{t.admin.bookingsTab.colStatus}</th>
+              <th className="px-4 py-3 text-right">{t.admin.bookingsTab.colActions}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -301,7 +303,7 @@ export default function AdminRezervariTab({
                   colSpan={7}
                   className="px-4 py-10 text-center text-slate-500 dark:text-slate-400"
                 >
-                  Se încarcă rezervările...
+                  {t.admin.bookingsTab.loading}
                 </td>
               </tr>
             ) : data.items.length === 0 ? (
@@ -310,7 +312,7 @@ export default function AdminRezervariTab({
                   colSpan={7}
                   className="px-4 py-10 text-center text-slate-500 dark:text-slate-400"
                 >
-                  Nu există rezervări care să corespundă filtrelor selectate.
+                  {t.admin.bookingsTab.empty}
                 </td>
               </tr>
             ) : (
@@ -330,10 +332,10 @@ export default function AdminRezervariTab({
                         {rez.codRezervare}
                       </div>
                       <div className="text-xs text-slate-700 dark:text-slate-200 mt-0.5">
-                        {formatDateTimeRo(rez.dataStart)}
+                        {formatDateTimeRo(rez.dataStart, dateLocale)}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400">
-                        → {formatDateTimeRo(rez.dataEnd)}
+                        → {formatDateTimeRo(rez.dataEnd, dateLocale)}
                       </div>
                     </td>
 
@@ -378,7 +380,7 @@ export default function AdminRezervariTab({
                         </ul>
                       ) : (
                         <span className="text-xs text-slate-400 dark:text-slate-500">
-                          Fără echipament
+                          {t.admin.bookingsTab.noEquipment}
                         </span>
                       )}
                     </td>
@@ -389,7 +391,7 @@ export default function AdminRezervariTab({
                       </div>
                       {rez.discountAplicat > 0 && (
                         <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
-                          Discount: -{formatPriceRon(rez.discountAplicat)}
+                          {t.admin.bookingsTab.discountPrefix} -{formatPriceRon(rez.discountAplicat)}
                         </div>
                       )}
                     </td>
@@ -414,7 +416,7 @@ export default function AdminRezervariTab({
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors disabled:opacity-50 cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            Marchează finalizată
+                            {t.admin.bookingsTab.markCompletedBtn}
                           </button>
                         )}
 
@@ -426,7 +428,7 @@ export default function AdminRezervariTab({
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors disabled:opacity-50 cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" />
-                            Anulează rezervarea
+                            {t.admin.bookingsTab.cancelBookingBtn}
                           </button>
                         )}
 
@@ -446,8 +448,9 @@ export default function AdminRezervariTab({
       {data.totalPages > 1 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
           <span>
-            Pagina <strong>{data.page}</strong> din <strong>{data.totalPages}</strong> (Total:{' '}
-            <strong>{data.totalCount}</strong> rezervări)
+            {t.admin.bookingsTab.pageInfo} <strong>{data.page}</strong> {t.admin.bookingsTab.of}{' '}
+            <strong>{data.totalPages}</strong> ({t.admin.bookingsTab.totalCountLabel}{' '}
+            <strong>{data.totalCount}</strong> {t.admin.bookingsTab.bookingsWord})
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -459,7 +462,7 @@ export default function AdminRezervariTab({
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
-              Înapoi
+              {t.common.back}
             </button>
             <button
               type="button"
@@ -469,7 +472,7 @@ export default function AdminRezervariTab({
               }
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer"
             >
-              Înainte
+              {t.common.next}
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -486,10 +489,11 @@ export default function AdminRezervariTab({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    Confirmă anularea rezervării
+                    {t.admin.bookingsTab.modalTitle}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Cod: <span className="font-mono font-semibold">{cancelTarget.codRezervare}</span>
+                    {t.admin.bookingsTab.modalCodePrefix}{' '}
+                    <span className="font-mono font-semibold">{cancelTarget.codRezervare}</span>
                   </p>
                 </div>
               </div>
@@ -504,19 +508,18 @@ export default function AdminRezervariTab({
 
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5 text-slate-700 dark:text-slate-300 mb-5">
               <div>
-                <strong>Utilizator:</strong> {cancelTarget.utilizatorNume} (
+                <strong>{t.admin.bookingsTab.modalUser}</strong> {cancelTarget.utilizatorNume} (
                 {cancelTarget.utilizatorEmail})
               </div>
               <div>
-                <strong>Teren:</strong> {cancelTarget.terenNume} ({cancelTarget.complexNume})
+                <strong>{t.admin.bookingsTab.modalCourt}</strong> {cancelTarget.terenNume} ({cancelTarget.complexNume})
               </div>
               <div>
-                <strong>Interval:</strong> {formatDateTimeRo(cancelTarget.dataStart)} –{' '}
-                {formatDateTimeRo(cancelTarget.dataEnd)}
+                <strong>{t.admin.bookingsTab.modalInterval}</strong> {formatDateTimeRo(cancelTarget.dataStart, dateLocale)} –{' '}
+                {formatDateTimeRo(cancelTarget.dataEnd, dateLocale)}
               </div>
               <p className="text-slate-500 dark:text-slate-400 pt-1">
-                Anularea administrativă va restaura automat stocul echipamentelor închiriate și va
-                returna 1 ședință pe abonament (dacă plata s-a făcut prin abonament).
+                {t.admin.bookingsTab.modalWarning}
               </p>
             </div>
 
@@ -527,7 +530,7 @@ export default function AdminRezervariTab({
                 disabled={actionLoadingId === cancelTarget.id}
                 className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
               >
-                Renunță
+                {t.admin.bookingsTab.keepBtn}
               </button>
               <button
                 type="button"
@@ -536,8 +539,8 @@ export default function AdminRezervariTab({
                 className="px-4 py-2 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 cursor-pointer"
               >
                 {actionLoadingId === cancelTarget.id
-                  ? 'Se anulează...'
-                  : 'Da, anulează rezervarea'}
+                  ? t.admin.bookingsTab.cancellingBtn
+                  : t.admin.bookingsTab.confirmCancelBtn}
               </button>
             </div>
           </div>

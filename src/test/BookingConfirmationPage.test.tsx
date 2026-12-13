@@ -40,7 +40,7 @@ describe('BookingConfirmationPage navigation', () => {
         rezervareId: 42,
         stareRezervare: 'CONFIRMATA',
         suma: 36,
-        metodaPlata: 'CARD',
+        stare: 'SUCCES',
         stripeSessionId: 'cs_test_123',
         sedinteRamase: null,
       },
